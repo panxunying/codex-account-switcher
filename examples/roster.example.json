@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "slots": [
+    {
+      "slot": 1,
+      "email": "alice@example.com",
+      "password": "",
+      "totp_secret": ""
+    },
+    {
+      "slot": 2,
+      "email": "bob@example.com",
+      "password": "CHANGE_ME_OPTIONAL",
+      "totp_secret": "JBSWY3DPEHPK3PXP"
+    }
+  ]
+}

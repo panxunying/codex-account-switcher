@@ -1,0 +1,36 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Credentials, account pools, tokens, and runtime state (NEVER commit!)
+auth.json
+*.auth.json
+roster.json
+auto.json
+auto-history.json
+.pending-resume.json
+.bridge-pid.json
+.cx.lock
+accounts/
+.codex/
+.env
+.env.*
+*.log
+*.bak
+*.bak-*
+*.sqlite
+*.sqlite-*
+*.plist
+!contrib/*.plist.template

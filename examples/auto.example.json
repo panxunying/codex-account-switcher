@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "resume_prompt": "上一个账号的额度已用尽，系统已自动切换到新账号。请基于当前会话上下文与工作区最新状态，直接继续完成刚才中断的任务，不要重复已经完成的步骤。",
+  "max_switches_per_10m": 5,
+  "cooldown_seconds": 15
+}
