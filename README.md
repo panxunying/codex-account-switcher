@@ -1,8 +1,15 @@
 # Codex Account Switcher (`cx`)
 
-**简体中文** · [English](README.en.md) · [架构与原理](docs/ARCHITECTURE.md)
+**简体中文** · [English](README.en.md) · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [架构与原理](docs/ARCHITECTURE.md)
 
-面向 **Codex CLI** 与 **macOS ChatGPT.app（Codex 桌面端）** 的零依赖本地多账号管理与自动切号续跑工具。
+<p>
+  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/%E7%A6%8F%E5%88%A9%E7%AB%99-%E5%9B%BD%E5%86%85%E7%9B%B4%E8%BF%9E%E9%95%9C%E5%83%8F-22d3ee?style=flat-square" alt="福利站国内直连镜像"></a>
+  <a href="https://github.com/panxunying/ai-coding-welfare"><img src="https://img.shields.io/badge/%E9%85%8D%E5%A5%97%E5%AF%BC%E8%88%AA-ai--coding--welfare-7c5cff?style=flat-square" alt="AI Coding 福利站导航"></a>
+  <a href="https://github.com/panxunying/anyrouter-auto-checkin"><img src="https://img.shields.io/badge/%E9%85%8D%E5%A5%97%E6%89%A9%E5%B1%95-%E5%A4%9A%E7%AB%99%E8%87%AA%E5%8A%A8%E7%AD%BE%E5%88%B0-10b981?style=flat-square" alt="多站自动签到扩展"></a>
+  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-6%20Languages-f59e0b?style=flat-square" alt="6 语言支持"></a>
+</p>
+
+面向 **Codex CLI** 与 **macOS ChatGPT.app（Codex 桌面端）** 的零依赖本地多账号管理与自动切号续跑工具，支持与 [**AI Coding 福利站导航**](https://github.com/panxunying/ai-coding-welfare) 一致的 **6 种语言**（简体中文 / English / हिन्दी / Português (Brasil) / 日本語 / Deutsch）。
 
 无需反代、无需修改应用签名、无需第三方依赖（纯 Python 3 标准库）：每个 ChatGPT Plus / Team / Business 账号只需通过官方 OAuth 一次性登录录入槽位，即可随时查看实时 **5h / 7d 额度与刷新倒计时**，支持 **一键切号**、**选最充裕账号**，以及在额度用尽时**自动切号并在原会话无缝续跑**。
 
@@ -162,6 +169,19 @@ cx resume --switch-away # 强制避开当前槽位
 | `cx auto [on\|off\|status\|reload\|log]` | 管理桌面端额度耗尽自动切号续跑与日志 |
 | `cx resume [槽位号]` | 手动切换槽位并在桌面端最近会话继续工作 |
 | `cx exec [参数...] <提示词>` | 终端封装 `codex exec`，撞限额自动换号续跑原会话 |
+| `cx lang [语种\|auto]` | 查看或设置 CLI 默认语言（`zh-CN`/`en`/`hi`/`pt-BR`/`ja`/`de`/`auto`） |
+
+---
+
+## 多语言支持
+
+与主站 [`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare) 和 [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin) 保持一致的 6 语言本地化（详见 [I18N.md](I18N.md)）：
+
+```bash
+cx lang zh-CN          # 永久切换为简体中文（写入 ~/.codex/accounts/lang）
+cx lang auto           # 恢复自动跟随系统环境变量（LC_ALL / LC_MESSAGES / LANG）
+cx --lang ja           # 单次以日语输出（也可使用环境变量 CX_LANG=en）
+```
 
 ---
 
@@ -169,6 +189,7 @@ cx resume --switch-away # 强制避开当前槽位
 
 | 变量 | 默认值 | 说明 |
 | :--- | :--- | :--- |
+| `CX_LANG` | 自动检测系统语言 | 覆盖 CLI 输出语言（`zh-CN`/`en`/`hi`/`pt-BR`/`ja`/`de`/`auto`） |
 | `CODEX_HOME` | `~/.codex` | 自定义 Codex 数据目录 |
 | `CX_CODEX_BIN` | 自动探测 `codex` | 指定 `codex` 可执行文件路径 |
 | `CX_CHATGPT_APP` | `/Applications/ChatGPT.app` | 指定 macOS 桌面应用路径（亦自动探测 `Codex.app`） |

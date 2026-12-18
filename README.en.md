@@ -1,8 +1,15 @@
 # Codex Account Switcher (`cx`)
 
-[简体中文](README.md) · **English** · [Architecture](docs/ARCHITECTURE.md)
+[简体中文](README.md) · **English** · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Architecture](docs/ARCHITECTURE.md)
 
-Zero-dependency local multi-account switcher, live quota monitor, and automatic failover/session-resume assistant for **Codex CLI** and **macOS ChatGPT.app (Codex Desktop)**.
+<p>
+  <a href="https://panxunying.github.io/ai-coding-welfare/en/"><img src="https://img.shields.io/badge/Directory-AI%20Coding%20Free%20Credits-22d3ee?style=flat-square" alt="AI Coding Free Credits Directory"></a>
+  <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.en.md"><img src="https://img.shields.io/badge/Companion%20Repo-ai--coding--welfare-7c5cff?style=flat-square" alt="ai-coding-welfare repository"></a>
+  <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.en.md"><img src="https://img.shields.io/badge/Companion%20Ext-Auto%20Check--in-10b981?style=flat-square" alt="Auto Check-in Extension"></a>
+  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-6%20Languages-f59e0b?style=flat-square" alt="6 Languages"></a>
+</p>
+
+Zero-dependency local multi-account switcher, live quota monitor, and automatic failover/session-resume assistant for **Codex CLI** and **macOS ChatGPT.app (Codex Desktop)**, localized in **6 languages** matching [**AI Coding Free Credits Directory**](https://github.com/panxunying/ai-coding-welfare/blob/main/README.en.md) (简体中文 / English / हिन्दी / Português (Brasil) / 日本語 / Deutsch).
 
 No local reverse proxy, no app re-signing, and no third-party Python dependencies (pure Python 3 standard library): authenticate each ChatGPT Plus / Team / Business account once via official OAuth, monitor real-time **5h / 7d quotas & reset countdowns**, switch slots in one command, or automatically failover and continue your interrupted conversation when a slot hits its usage limit.
 
@@ -24,15 +31,15 @@ No local reverse proxy, no app re-signing, and no third-party Python dependencie
 ## Example Output
 
 ```text
-$ cx
-   槽位 计划  5h已用   5h刷新时间           7d已用        邮箱
+$ cx --lang en
+   Slot Plan  5h Used  5h Reset             7d Used       Email
 ------------------------------------------------------------------------------------------------
-   1    plus  0%       满额待用             34% (12/19)   alice@example.com
-   2    plus  0%       满额待用             16% (12/19)   bob@example.com
-   3    plus  100% 满  14:28 (2h15m后)      22% (12/19)   charlie@example.com
-*  4    team  18%      16:40 (4h27m后)      12% (12/20)   team-dev@example.com
+   1    plus  0%       Full (idle)          34% (12/19)   alice@example.com
+   2    plus  0%       Full (idle)          16% (12/19)   bob@example.com
+   3    plus  100% Full 14:28 (in 2h15m)    22% (12/19)   charlie@example.com
+*  4    team  18%      16:40 (in 4h27m)     12% (12/20)   team-dev@example.com
 ------------------------------------------------------------------------------------------------
-当前生效: 槽位 4 | 可用 3/4 | ChatGPT.app: 运行中
+Active: Slot 4 | Available 3/4 | ChatGPT.app: Running
 ```
 
 ---
@@ -122,6 +129,18 @@ You can also trigger a manual switch-and-resume on the latest desktop conversati
 ```bash
 cx resume               # Pick best slot and resume latest desktop thread
 cx resume 2             # Switch to slot 2 and resume
+```
+
+---
+
+## Multi-Language Support
+
+Matches the 6-language scope of [`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare/blob/main/README.en.md) and [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.en.md) (see [I18N.md](I18N.md)):
+
+```bash
+cx lang en              # Persist English as default CLI language (~/.codex/accounts/lang)
+cx lang auto            # Follow system locale env (LC_ALL / LC_MESSAGES / LANG)
+cx --lang ja            # Override language for a single command (or set CX_LANG=de)
 ```
 
 ---

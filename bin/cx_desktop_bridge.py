@@ -15,6 +15,11 @@ import tempfile
 import threading
 import time
 
+_BIN_DIR = str(Path(__file__).resolve().parent)
+if _BIN_DIR not in sys.path:
+    sys.path.insert(0, _BIN_DIR)
+import cx_i18n  # noqa: E402
+
 try:
     import tomllib
 except ImportError:  # pragma: no cover
@@ -67,7 +72,12 @@ ACCOUNTS_DIR = CODEX_HOME / "accounts"
 AUTO_CONFIG_FILE = ACCOUNTS_DIR / "auto.json"
 PENDING_RESUME_FILE = ACCOUNTS_DIR / ".pending-resume.json"
 BRIDGE_PID_FILE = ACCOUNTS_DIR / ".bridge-pid.json"
+LANG_FILE = ACCOUNTS_DIR / "lang"
 FAILOVER_LOG_FILE = CODEX_HOME / "log" / "cx-autofailover.log"
+
+
+def _tr(key: str, **kwargs: object) -> str:
+    return cx_i18n.t(key, _lang_file=LANG_FILE, **kwargs)
 
 
 def _resolve_cx_bin() -> Path:
@@ -85,10 +95,7 @@ def _resolve_cx_bin() -> Path:
 
 CX_BIN = _resolve_cx_bin()
 
-DEFAULT_RESUME_PROMPT = (
-    "上一个账号的额度已用尽，系统已自动切换到新账号。"
-    "请基于当前会话上下文与工作区最新状态，直接继续完成刚才中断的任务，不要重复已经完成的步骤。"
-)
+DEFAULT_RESUME_PROMPT = cx_i18n.t("default_resume_prompt", _locale="zh-CN")
 PENDING_TTL_SECONDS = 180.0
 DEBOUNCE_SECONDS = 1.5
 RESUME_FALLBACK_DELAY = 7.0
@@ -376,7 +383,7 @@ class AutoFailoverController:
         resume_input = item.get("input")
         if not isinstance(resume_input, list) or not resume_input:
             cfg = _load_auto_config()
-            prompt = str(cfg.get("resume_prompt") or DEFAULT_RESUME_PROMPT)
+            prompt = str(cfg.get("resume_prompt") or _tr("default_resume_prompt"))
             resume_input = [{"type": "text", "text": prompt}]
 
         params = {**turn_params, "threadId": tid, "input": resume_input}
@@ -386,10 +393,18 @@ class AutoFailoverController:
         def _after_turn_start(resp: dict, _tid=tid, _to=to_slot) -> None:
             if "error" in resp:
                 _log(f"auto turn/start failed for {_tid}: {resp.get('error')}")
-                _notify("Codex 自动续跑失败", f"槽位 {_to or '?'}", f"会话 {_tid[:8]} 自动续跑出错，请查看 cx auto log")
+                _notify(
+                    _tr("notif_resume_fail_title"),
+                    _tr("notif_resume_fail_sub", slot=_to or "?"),
+                    _tr("notif_resume_fail_body", tid=_tid[:8]),
+                )
             else:
                 _log(f"auto turn/start succeeded for {_tid} on slot {_to}")
-                _notify("Codex 已自动切号并续跑", f"当前槽位 {_to or '?'}", "已在原会话继续执行刚才中断的任务")
+                _notify(
+                    _tr("notif_resume_ok_title"),
+                    _tr("notif_resume_ok_sub", slot=_to or "?"),
+                    _tr("notif_resume_ok_body"),
+                )
 
         _log(f"injecting continuation turn/start for {tid} (slot {to_slot})")
         self._send_internal("turn/start", params, "turn", _after_turn_start)
@@ -504,7 +519,7 @@ class AutoFailoverController:
             if pre_turn_failure and not self.thread_has_started_turn.get(thread_id, False) and thread_id in self.thread_last_input:
                 resume_input = copy.deepcopy(self.thread_last_input[thread_id])
             else:
-                prompt = str(cfg.get("resume_prompt") or DEFAULT_RESUME_PROMPT)
+                prompt = str(cfg.get("resume_prompt") or _tr("default_resume_prompt"))
                 resume_input = [{"type": "text", "text": prompt}]
 
             self.failover_threads[thread_id] = {

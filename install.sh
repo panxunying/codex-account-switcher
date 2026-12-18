@@ -51,8 +51,9 @@ mkdir -p "$INSTALL_DIR"
 install -m 755 "$SCRIPT_DIR/bin/cx" "$INSTALL_DIR/cx"
 install -m 755 "$SCRIPT_DIR/bin/cx-codex-bridge" "$INSTALL_DIR/cx-codex-bridge"
 install -m 644 "$SCRIPT_DIR/bin/cx_desktop_bridge.py" "$INSTALL_DIR/cx_desktop_bridge.py"
+install -m 644 "$SCRIPT_DIR/bin/cx_i18n.py" "$INSTALL_DIR/cx_i18n.py"
 
-echo "✅ Installed cx, cx-codex-bridge, and cx_desktop_bridge.py to: $INSTALL_DIR"
+echo "✅ Installed cx, cx-codex-bridge, cx_desktop_bridge.py, and cx_i18n.py to: $INSTALL_DIR"
 
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;

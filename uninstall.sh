@@ -4,7 +4,7 @@ set -euo pipefail
 INSTALL_DIR="${CX_INSTALL_DIR:-$HOME/.local/bin}"
 PLIST_PATH="$HOME/Library/LaunchAgents/com.codex-account-switcher.bridge.plist"
 
-rm -f "$INSTALL_DIR/cx" "$INSTALL_DIR/cx-codex-bridge" "$INSTALL_DIR/cx_desktop_bridge.py"
+rm -f "$INSTALL_DIR/cx" "$INSTALL_DIR/cx-codex-bridge" "$INSTALL_DIR/cx_desktop_bridge.py" "$INSTALL_DIR/cx_i18n.py"
 echo "✅ Removed cx binaries from: $INSTALL_DIR"
 
 if [[ "$(uname -s)" == "Darwin" ]]; then
