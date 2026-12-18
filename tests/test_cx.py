@@ -72,11 +72,14 @@ class TestCxCore(unittest.TestCase):
         self.cx.AUTO_HISTORY_FILE = self.cx.ACCOUNTS_DIR / "auto-history.json"
         self.cx.PENDING_RESUME_FILE = self.cx.ACCOUNTS_DIR / ".pending-resume.json"
         self.cx.BRIDGE_PID_FILE = self.cx.ACCOUNTS_DIR / ".bridge-pid.json"
+        self.cx.LANG_FILE = self.cx.ACCOUNTS_DIR / "lang"
         self.cx.FAILOVER_LOG_FILE = self.root / "log" / "cx-autofailover.log"
+        self.cx.set_locale("zh-CN")
         self.cx.original_chatgpt_pids = lambda: []
         self.cx.send_macos_notification = lambda *a, **kw: None
 
     def tearDown(self) -> None:
+        self.cx.set_locale(None)
         self.tmp.cleanup()
 
     def test_totp_rfc6238_vector(self) -> None:

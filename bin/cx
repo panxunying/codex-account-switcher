@@ -28,6 +28,11 @@ import tty
 import unicodedata
 import webbrowser
 
+_BIN_DIR = str(Path(__file__).resolve().parent)
+if _BIN_DIR not in sys.path:
+    sys.path.insert(0, _BIN_DIR)
+import cx_i18n  # noqa: E402
+
 try:
     import tomllib
 except ImportError:  # pragma: no cover
@@ -44,12 +49,27 @@ AUTO_CONFIG_FILE = ACCOUNTS_DIR / "auto.json"
 AUTO_HISTORY_FILE = ACCOUNTS_DIR / "auto-history.json"
 PENDING_RESUME_FILE = ACCOUNTS_DIR / ".pending-resume.json"
 BRIDGE_PID_FILE = ACCOUNTS_DIR / ".bridge-pid.json"
+LANG_FILE = ACCOUNTS_DIR / "lang"
 FAILOVER_LOG_FILE = CODEX_HOME / "log" / "cx-autofailover.log"
 
-DEFAULT_RESUME_PROMPT = (
-    "上一个账号的额度已用尽，系统已自动切换到新账号。"
-    "请基于当前会话上下文与工作区最新状态，直接继续完成刚才中断的任务，不要重复已经完成的步骤。"
-)
+
+def tr(key: str, **kwargs: object) -> str:
+    return cx_i18n.t(key, _lang_file=LANG_FILE, **kwargs)
+
+
+def set_locale(locale: str | None) -> str:
+    return cx_i18n.set_locale(locale)
+
+
+def current_locale() -> str:
+    return cx_i18n.get_locale(lang_file=LANG_FILE)
+
+
+def default_resume_prompt() -> str:
+    return tr("default_resume_prompt")
+
+
+DEFAULT_RESUME_PROMPT = cx_i18n.t("default_resume_prompt", _locale="zh-CN")
 CLI_QUOTA_ERR_RE = re.compile(
     r"usage[ _-]?limit|out of credits|credits?[ _-]?depleted|hit your .*limit|"
     r"rate[ _-]?limit.*(reached|exceeded)|quota.*(exceeded|exhausted)|"
@@ -356,16 +376,16 @@ def sync_live_auth_to_slot(slots: list[dict], quiet: bool = True) -> int | None:
     if should_save:
         atomic_write_bytes(dest, live_raw, mode=0o600)
         if not quiet:
-            print(f"已同步当前最新凭证回槽位 {slot_num} ({live_info['email']})")
+            print(tr("sync_written_back", slot=slot_num, email=live_info["email"]))
 
     return slot_num
 
 
 def print_empty_roster_hint() -> None:
-    print(f"尚未配置账号清单 ({ROSTER_FILE})。")
-    print("快速开始:")
-    print("  - 导入当前已登录的账号: cx save 1")
-    print("  - 登录并添加新账号:     cx add [邮箱]")
+    print(tr("empty_roster_title", path=ROSTER_FILE))
+    print(tr("empty_roster_quickstart"))
+    print(tr("empty_roster_save"))
+    print(tr("empty_roster_add"))
 
 
 # ---------------------------------------------------------------------------
@@ -467,10 +487,7 @@ def check_config_provider_warning() -> str | None:
         return None
     provider = cfg.get("model_provider")
     if provider and provider != "openai":
-        return (
-            f'提示: {CONFIG_FILE} 当前设置了 model_provider = "{provider}"，'
-            "Codex 请求会走自定义端点而非 ChatGPT 官方订阅；如需走官方订阅，请注释或切换该项。"
-        )
+        return tr("warn_custom_provider", config_file=CONFIG_FILE, provider=provider)
     return None
 
 
@@ -481,6 +498,8 @@ def check_config_provider_warning() -> str | None:
 def display_width(text: str) -> int:
     width = 0
     for ch in text:
+        if unicodedata.combining(ch) or unicodedata.category(ch) in ("Mn", "Me", "Cf"):
+            continue
         width += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
     return width
 
@@ -495,12 +514,12 @@ def format_age(ts: float) -> str:
         return "-"
     delta = max(0, int(time.time() - ts))
     if delta < 60:
-        return f"{delta}秒前"
+        return tr("age_sec", n=delta)
     if delta < 3600:
-        return f"{delta // 60}分钟前"
+        return tr("age_min", n=delta // 60)
     if delta < 86400:
-        return f"{delta // 3600}小时前"
-    return f"{delta // 86400}天前"
+        return tr("age_hour", n=delta // 3600)
+    return tr("age_day", n=delta // 86400)
 
 
 def format_exp(exp_ts: float) -> str:
@@ -508,12 +527,12 @@ def format_exp(exp_ts: float) -> str:
         return "-"
     rem = int(exp_ts - time.time())
     if rem <= 0:
-        return "待自动刷新"
+        return tr("exp_refresh")
     if rem < 3600:
-        return f"余{rem // 60}分"
+        return tr("exp_min", n=rem // 60)
     if rem < 86400:
-        return f"余{rem // 3600}小时"
-    return f"余{rem // 86400}天"
+        return tr("exp_hour", n=rem // 3600)
+    return tr("exp_day", n=rem // 86400)
 
 
 # ---------------------------------------------------------------------------
@@ -552,13 +571,13 @@ def _curl_escape(value: str) -> str:
 def fetch_slot_usage(slot_num: int, proxy_url: str | None) -> dict:
     saved = read_auth_file(slot_auth_path(slot_num))
     if not saved:
-        return {"ok": False, "error": "待登录"}
+        return {"ok": False, "error": tr("err_pending_login")}
     _, data, info = saved
     tokens = data.get("tokens") or {}
     access_token = tokens.get("access_token") or ""
     account_id = info.get("account_id") or ""
     if not access_token:
-        return {"ok": False, "error": "无令牌"}
+        return {"ok": False, "error": tr("err_no_token")}
 
     cfg_lines = [
         f'url = "{_curl_escape(WHAM_USAGE_URL)}"',
@@ -572,7 +591,7 @@ def fetch_slot_usage(slot_num: int, proxy_url: str | None) -> dict:
         cfg_lines.append(f'proxy = "{_curl_escape(proxy_url)}"')
     cfg = "\n".join(cfg_lines) + "\n"
 
-    last_err = "连接失败"
+    last_err = tr("err_conn_failed")
     body_str = ""
     http_code = ""
     for _attempt in range(2):
@@ -585,19 +604,19 @@ def fetch_slot_usage(slot_num: int, proxy_url: str | None) -> dict:
                 timeout=12,
             )
         except subprocess.TimeoutExpired:
-            last_err = "超时"
+            last_err = tr("err_timeout")
             continue
         except Exception:
-            last_err = "网络错误"
+            last_err = tr("err_net_error")
             continue
 
         parts = res.stdout.rsplit("\n", 1)
         if len(parts) != 2:
-            last_err = "连接失败"
+            last_err = tr("err_conn_failed")
             continue
         body_str, http_code = parts[0], parts[1].strip()
         if http_code == "000":
-            last_err = "连接波动"
+            last_err = tr("err_conn_flaky")
             time.sleep(0.3)
             continue
         break
@@ -605,14 +624,14 @@ def fetch_slot_usage(slot_num: int, proxy_url: str | None) -> dict:
         return {"ok": False, "error": last_err}
 
     if http_code == "401":
-        return {"ok": False, "error": "令牌需刷新"}
+        return {"ok": False, "error": tr("err_token_refresh")}
     if http_code != "200":
         return {"ok": False, "error": f"HTTP {http_code}"}
 
     try:
         body = json.loads(body_str)
     except Exception:
-        return {"ok": False, "error": "解析失败"}
+        return {"ok": False, "error": tr("err_parse_failed")}
 
     rl = body.get("rate_limit") or {}
     pw = rl.get("primary_window") or {}
@@ -651,7 +670,7 @@ def fetch_all_usage(slots: list[dict]) -> dict[int, dict]:
             try:
                 results[n] = fut.result()
             except Exception:
-                results[n] = {"ok": False, "error": "异常"}
+                results[n] = {"ok": False, "error": tr("err_exception")}
     return results
 
 
@@ -664,23 +683,23 @@ def format_reset_clock(reset_at: float | int | None, now_ts: float | None = None
     if day_diff == 0:
         return dt.strftime("%H:%M")
     if day_diff == 1:
-        return "明" + dt.strftime("%H:%M")
+        return tr("tomorrow_prefix", hm=dt.strftime("%H:%M"))
     return dt.strftime("%m/%d %H:%M")
 
 
 def format_countdown(rem_sec: float, exact_hms: bool = False) -> str:
     sec = int(rem_sec)
     if sec <= 0:
-        return "已刷新"
+        return tr("countdown_reset")
     h, r = divmod(sec, 3600)
     m, s = divmod(r, 60)
     if exact_hms:
         return f"{h:02d}:{m:02d}:{s:02d}"
     if h > 0:
-        return f"{h}h{m:02d}m后"
+        return tr("countdown_hm", h=h, m=m)
     if m > 0:
-        return f"{m}m后"
-    return f"{s}s后"
+        return tr("countdown_m", m=m)
+    return tr("countdown_s", s=s)
 
 
 def describe_5h_window(usage: dict | None, now_ts: float | None = None, exact_hms: bool = False) -> tuple[str, str, str]:
@@ -704,7 +723,7 @@ def describe_5h_window(usage: dict | None, now_ts: float | None = None, exact_hm
     if used5 is None:
         u5_str = "-"
     elif limit_reached:
-        u5_str = f"{used5}% 满"
+        u5_str = tr("used_full", used=used5)
     else:
         u5_str = f"{used5}%"
 
@@ -716,11 +735,11 @@ def describe_5h_window(usage: dict | None, now_ts: float | None = None, exact_hm
         and (int(reset_after5) >= int(win5) - 5)
     )
     if is_idle_window:
-        r5_str = "满额待用"
+        r5_str = tr("window_idle")
     elif reset_at5:
         rem = float(reset_at5) - now
         if rem <= 0:
-            r5_str = "已刷新(待同步)"
+            r5_str = tr("window_reset_pending")
         else:
             r5_str = f"{format_reset_clock(reset_at5, now)} ({format_countdown(rem, exact_hms=exact_hms)})"
     else:
@@ -751,16 +770,10 @@ def render_status_lines(
     now = time.time()
     lines: list[str] = []
     if usage_map is not None:
-        header = (
-            f"{'':2} {pad_col('槽位', 4)} {pad_col('计划', 5)} {pad_col('5h已用', 8)} "
-            f"{pad_col('5h刷新时间', 20)} {pad_col('7d已用', 13)} 邮箱"
-        )
-        sep = "-" * 96
-        lines.append(header)
-        lines.append(sep)
         ready_count = 0
         avail_slots: list[int] = []
         soonest_reset: tuple[float, int, str] | None = None
+        rows: list[tuple[str, str, str, str, str, str, str]] = []
 
         for item in slots:
             num = int(item["slot"])
@@ -785,41 +798,67 @@ def render_status_lines(
                             soonest_reset = (ra, num, email)
             else:
                 plan_str = "-"
-                u5_str, r5_str, s7_str = "待登录", "-", "-"
+                u5_str, r5_str, s7_str = tr("err_pending_login"), "-", "-"
+            rows.append((marker, str(num), plan_str, u5_str, r5_str, s7_str, email))
 
+        h_slot = tr("col_slot")
+        h_plan = tr("col_plan")
+        h_u5 = tr("col_5h_used")
+        h_r5 = tr("col_5h_reset")
+        h_u7 = tr("col_7d_used")
+        h_email = tr("col_email")
+        w_slot = max(4, display_width(h_slot), *(display_width(r[1]) for r in rows)) if rows else max(4, display_width(h_slot))
+        w_plan = max(5, display_width(h_plan), *(display_width(r[2]) for r in rows)) if rows else max(5, display_width(h_plan))
+        w_u5 = max(8, display_width(h_u5), *(display_width(r[3]) for r in rows)) if rows else max(8, display_width(h_u5))
+        w_r5 = max(20, display_width(h_r5), *(display_width(r[4]) for r in rows)) if rows else max(20, display_width(h_r5))
+        w_u7 = max(13, display_width(h_u7), *(display_width(r[5]) for r in rows)) if rows else max(13, display_width(h_u7))
+
+        header = (
+            f"{'':2} {pad_col(h_slot, w_slot)} {pad_col(h_plan, w_plan)} {pad_col(h_u5, w_u5)} "
+            f"{pad_col(h_r5, w_r5)} {pad_col(h_u7, w_u7)} {h_email}"
+        )
+        sep = "-" * max(96, display_width(header) + 18)
+        lines.append(header)
+        lines.append(sep)
+        for marker, num_s, plan_str, u5_str, r5_str, s7_str, email in rows:
             lines.append(
-                f"{marker:2} {pad_col(str(num), 4)} {pad_col(plan_str, 5)} {pad_col(u5_str, 8)} "
-                f"{pad_col(r5_str, 20)} {pad_col(s7_str, 13)} {email}"
+                f"{marker:2} {pad_col(num_s, w_slot)} {pad_col(plan_str, w_plan)} {pad_col(u5_str, w_u5)} "
+                f"{pad_col(r5_str, w_r5)} {pad_col(s7_str, w_u7)} {email}"
             )
 
         lines.append(sep)
-        app_state = "运行中" if original_chatgpt_pids() else "未运行"
+        app_state = tr("app_running") if original_chatgpt_pids() else tr("app_stopped")
         if active_slot is not None:
             lines.append(
-                f"当前生效: 槽位 {active_slot} | 可用 {len(avail_slots)}/{ready_count} | ChatGPT.app: {app_state}"
+                tr("summary_live", slot=active_slot, avail=len(avail_slots), ready=ready_count, app=app_state)
             )
             cur_u = usage_map.get(active_slot)
             if cur_u and cur_u.get("ok") and (cur_u.get("limit_reached") or (cur_u.get("primary", {}).get("used_percent") or 0) >= 100):
                 if avail_slots:
-                    lines.append(f"💡 当前槽位 {active_slot} 的 5h 已满，运行 `cx best` 可一键切到满额账号（可用槽位: {', '.join(map(str, avail_slots))}）。")
+                    lines.append(
+                        tr("hint_slot_full_best", slot=active_slot, avail=", ".join(map(str, avail_slots)))
+                    )
                 elif soonest_reset:
                     ra, sn, _ = soonest_reset
-                    lines.append(f"⏳ 所有槽位 5h 均已满，最快刷新: 槽位 {sn} @ {format_reset_clock(ra, now)} ({format_countdown(ra - now, exact_hms=exact_hms)})。")
+                    lines.append(
+                        tr(
+                            "hint_all_full_soonest",
+                            slot=sn,
+                            clock=format_reset_clock(ra, now),
+                            countdown=format_countdown(ra - now, exact_hms=exact_hms),
+                        )
+                    )
         elif live:
             _, _, info = live
-            desc = info["email"] or info["auth_mode"] or "未知"
-            lines.append(f"当前 auth.json 未匹配槽位 (mode={info['auth_mode']}, account={desc}) | 已就绪 {ready_count}/{len(slots)}")
+            desc = info["email"] or info["auth_mode"] or tr("unknown")
+            lines.append(
+                tr("summary_unmatched", mode=info["auth_mode"], account=desc, ready=ready_count, total=len(slots))
+            )
         else:
-            lines.append(f"当前 auth.json 不存在 | 已就绪 {ready_count}/{len(slots)}")
+            lines.append(tr("summary_no_auth", ready=ready_count, total=len(slots)))
     else:
-        header = (
-            f"{'':2} {pad_col('槽位', 5)} {pad_col('状态', 8)} {pad_col('计划', 7)} "
-            f"{pad_col('最近刷新', 10)} {pad_col('令牌有效', 10)} 邮箱"
-        )
-        sep = "-" * 82
-        lines.append(header)
-        lines.append(sep)
         ready_count = 0
+        rows_off: list[tuple[str, str, str, str, str, str, str]] = []
         for item in slots:
             num = int(item["slot"])
             email = item.get("email", "")
@@ -828,35 +867,60 @@ def render_status_lines(
             if saved:
                 ready_count += 1
                 _, _, info = saved
-                status_str = "已就绪"
+                status_str = tr("status_ready")
                 plan_str = info["plan"] or "-"
                 ref_str = format_age(info["last_refresh_ts"])
                 exp_str = format_exp(info["access_exp"])
             else:
-                status_str = "待登录"
+                status_str = tr("err_pending_login")
                 plan_str = "-"
                 ref_str = "-"
                 exp_str = "-"
+            rows_off.append((marker, str(num), status_str, plan_str, ref_str, exp_str, email))
+
+        h_slot = tr("col_slot")
+        h_status = tr("col_status")
+        h_plan = tr("col_plan")
+        h_ref = tr("col_last_refresh")
+        h_exp = tr("col_token_valid")
+        h_email = tr("col_email")
+        w_slot = max(5, display_width(h_slot), *(display_width(r[1]) for r in rows_off)) if rows_off else max(5, display_width(h_slot))
+        w_status = max(8, display_width(h_status), *(display_width(r[2]) for r in rows_off)) if rows_off else max(8, display_width(h_status))
+        w_plan = max(7, display_width(h_plan), *(display_width(r[3]) for r in rows_off)) if rows_off else max(7, display_width(h_plan))
+        w_ref = max(10, display_width(h_ref), *(display_width(r[4]) for r in rows_off)) if rows_off else max(10, display_width(h_ref))
+        w_exp = max(10, display_width(h_exp), *(display_width(r[5]) for r in rows_off)) if rows_off else max(10, display_width(h_exp))
+
+        header = (
+            f"{'':2} {pad_col(h_slot, w_slot)} {pad_col(h_status, w_status)} {pad_col(h_plan, w_plan)} "
+            f"{pad_col(h_ref, w_ref)} {pad_col(h_exp, w_exp)} {h_email}"
+        )
+        sep = "-" * max(82, display_width(header) + 18)
+        lines.append(header)
+        lines.append(sep)
+        for marker, num_s, status_str, plan_str, ref_str, exp_str, email in rows_off:
             lines.append(
-                f"{marker:2} {pad_col(str(num), 5)} {pad_col(status_str, 8)} {pad_col(plan_str, 7)} "
-                f"{pad_col(ref_str, 10)} {pad_col(exp_str, 10)} {email}"
+                f"{marker:2} {pad_col(num_s, w_slot)} {pad_col(status_str, w_status)} {pad_col(plan_str, w_plan)} "
+                f"{pad_col(ref_str, w_ref)} {pad_col(exp_str, w_exp)} {email}"
             )
         lines.append(sep)
+        app_state = tr("app_running") if original_chatgpt_pids() else tr("app_stopped")
         if active_slot is not None:
-            lines.append(f"当前生效: 槽位 {active_slot} | 已就绪 {ready_count}/{len(slots)} | ChatGPT.app: {'运行中' if original_chatgpt_pids() else '未运行'}")
+            lines.append(tr("summary_offline", slot=active_slot, ready=ready_count, total=len(slots), app=app_state))
         elif live:
             _, _, info = live
-            desc = info["email"] or info["auth_mode"] or "未知"
-            lines.append(f"当前 auth.json 未匹配槽位 (mode={info['auth_mode']}, account={desc}) | 已就绪 {ready_count}/{len(slots)}")
+            desc = info["email"] or info["auth_mode"] or tr("unknown")
+            lines.append(
+                tr("summary_unmatched", mode=info["auth_mode"], account=desc, ready=ready_count, total=len(slots))
+            )
         else:
-            lines.append(f"当前 auth.json 不存在 | 已就绪 {ready_count}/{len(slots)}")
+            lines.append(tr("summary_no_auth", ready=ready_count, total=len(slots)))
 
     warn = check_config_provider_warning()
     if warn:
         lines.append(f"\n⚠️  {warn}")
     if ready_count < len(slots):
         pending = [str(s["slot"]) for s in slots if not slot_auth_path(int(s["slot"])).is_file()]
-        lines.append(f"\n提示: 还有槽位 {', '.join(pending)} 未录入，运行 `cx login <槽位号>` 完成一次性登录。")
+        lines.append(f"\n{tr('hint_pending_slots', pending=', '.join(pending))}")
     return lines
 
 
@@ -920,20 +984,24 @@ def cmd_best(args: argparse.Namespace) -> int:
         if soonest:
             ra, sn = soonest
             print(
-                f"⏳ 所有槽位 5h 额度均已用完。最快刷新: 槽位 {sn} @ "
-                f"{format_reset_clock(ra)} ({format_countdown(ra - time.time())})"
+                tr(
+                    "best_all_full",
+                    slot=sn,
+                    clock=format_reset_clock(ra),
+                    countdown=format_countdown(ra - time.time()),
+                )
             )
         else:
-            print("❌ 无法获取任何可用槽位的实时额度（请检查网络/代理）。", file=sys.stderr)
+            print(tr("best_fetch_failed"), file=sys.stderr)
         return 1
 
     u = usage_map[best_slot]
     u5 = (u.get("primary") or {}).get("used_percent", 0)
     u7 = (u.get("secondary") or {}).get("used_percent", 0) if u.get("secondary") else 0
     if best_slot == active_slot:
-        print(f"✅ 当前槽位 {best_slot} 已经是最充裕账号（5h已用 {u5}% / 7d已用 {u7}%），无需切换。")
+        print(tr("best_already_active", slot=best_slot, u5=u5, u7=u7))
         return 0
-    print(f"🎯 自动选定槽位 {best_slot}（5h已用 {u5}% / 7d已用 {u7}%）")
+    print(tr("best_selected", slot=best_slot, u5=u5, u7=u7))
     return switch_to_slot(best_slot, no_restart=args.no_restart, force=False)
 
 
@@ -981,8 +1049,8 @@ def cmd_watch(args: argparse.Namespace) -> int:
             next_sync_in = max(0, int(interval - (time.time() - last_sync)))
             now_str = datetime.now().strftime("%H:%M:%S")
             body = "\n".join(render_status_lines(slots, active_slot, live, usage_map, exact_hms=True))
-            header_bar = f"Codex 账号实时额度看板  |  当前时间 {now_str}  |  下次云端同步 {next_sync_in}s 后"
-            footer_bar = "按键: [r] 立即刷新  [b] 切到最充裕号  [1-9] 直接切号  [q] 退出"
+            header_bar = tr("watch_header", now=now_str, sec=next_sync_in)
+            footer_bar = tr("watch_footer")
 
             if is_tty:
                 sys.stdout.write("\x1b[2J\x1b[H")
@@ -1000,14 +1068,14 @@ def cmd_watch(args: argparse.Namespace) -> int:
                 if ch in ("q", "\x03"):
                     break
                 if ch == "r":
-                    status_note = "🔄 正在拉取最新额度..."
+                    status_note = tr("watch_refreshing")
                     with FileLock(LOCK_FILE):
                         slots = load_roster()
                         active_slot = sync_live_auth_to_slot(slots, quiet=True)
                         live = read_auth_file(AUTH_FILE)
                     usage_map = fetch_all_usage(slots)
                     last_sync = time.time()
-                    status_note = f"✅ 已于 {datetime.now().strftime('%H:%M:%S')} 同步最新额度。"
+                    status_note = tr("watch_refreshed", now=datetime.now().strftime("%H:%M:%S"))
                 elif ch == "b":
                     best_slot, _ = pick_best_slot(slots, usage_map)
                     if best_slot is not None and best_slot != active_slot:
@@ -1016,13 +1084,13 @@ def cmd_watch(args: argparse.Namespace) -> int:
                         print()
                         switch_to_slot(best_slot, no_restart=args.no_restart, force=False)
                         active_slot = best_slot
-                        status_note = f"✅ 已切换到槽位 {best_slot}。"
+                        status_note = tr("watch_switched", slot=best_slot)
                         if old_tty is not None:
                             tty.setcbreak(sys.stdin.fileno())
                     elif best_slot == active_slot:
-                        status_note = f"ℹ️ 当前槽位 {active_slot} 已经是最充裕账号。"
+                        status_note = tr("watch_already_best", slot=active_slot)
                     else:
-                        status_note = "⏳ 当前没有未限流的可用槽位。"
+                        status_note = tr("watch_none_avail")
                 elif ch.isdigit() and int(ch) > 0:
                     target = int(ch)
                     if find_slot_by_num(slots, target) and slot_auth_path(target).is_file():
@@ -1031,11 +1099,11 @@ def cmd_watch(args: argparse.Namespace) -> int:
                         print()
                         switch_to_slot(target, no_restart=args.no_restart, force=False)
                         active_slot = target
-                        status_note = f"✅ 已切换到槽位 {target}。"
+                        status_note = tr("watch_switched", slot=target)
                         if old_tty is not None:
                             tty.setcbreak(sys.stdin.fileno())
                     else:
-                        status_note = f"⚠️ 槽位 {target} 不存在或未就绪。"
+                        status_note = tr("watch_slot_unavailable", slot=target)
     except KeyboardInterrupt:
         pass
     finally:
@@ -1049,14 +1117,14 @@ def switch_to_slot(target_slot: int, no_restart: bool = False, force: bool = Fal
         slots = load_roster()
         entry = find_slot_by_num(slots, target_slot)
         if not entry:
-            print(f"错误: 槽位 {target_slot} 不存在。运行 `cx ls` 查看可用槽位。", file=sys.stderr)
+            print(tr("err_slot_missing_ls", slot=target_slot), file=sys.stderr)
             return 1
 
         target_path = slot_auth_path(target_slot)
         target_auth = read_auth_file(target_path)
         if not target_auth:
-            print(f"错误: 槽位 {target_slot} ({entry['email']}) 尚未录入凭证。", file=sys.stderr)
-            print(f"请先运行: cx login {target_slot}", file=sys.stderr)
+            print(tr("err_slot_no_auth", slot=target_slot, email=entry["email"]), file=sys.stderr)
+            print(tr("err_run_login_first", slot=target_slot), file=sys.stderr)
             return 1
 
         live = read_auth_file(AUTH_FILE)
@@ -1065,12 +1133,12 @@ def switch_to_slot(target_slot: int, no_restart: bool = False, force: bool = Fal
 
         if current_email and current_email == target_email and not force:
             sync_live_auth_to_slot(slots, quiet=True)
-            print(f"当前已经是槽位 {target_slot} ({target_auth[2]['email']}, {target_auth[2]['plan'] or 'chatgpt'})，无需切换。")
+            print(tr("already_on_slot", slot=target_slot, email=target_auth[2]["email"], plan=target_auth[2]["plan"] or "chatgpt"))
             return 0
 
         was_running = False
         if not no_restart and original_chatgpt_pids():
-            print("正在关闭 ChatGPT.app 以安全保存当前令牌...")
+            print(tr("stopping_app"))
             was_running = stop_chatgpt_app()
 
         # Sync current live auth back AFTER ChatGPT.app exits so no rotated refresh_token is lost.
@@ -1080,14 +1148,14 @@ def switch_to_slot(target_slot: int, no_restart: bool = False, force: bool = Fal
         atomic_write_bytes(AUTH_FILE, target_raw, mode=0o600)
 
         if was_running:
-            print("正在重新启动 ChatGPT.app...")
+            print(tr("restarting_app"))
             start_chatgpt_app()
 
-    prev_msg = f"（已回写槽位 {prev_slot} 最新令牌）" if prev_slot else ""
+    prev_msg = tr("prev_token_synced", slot=prev_slot) if prev_slot else ""
     plan_str = target_auth[2]["plan"] or "chatgpt"
-    print(f"✅ 已切换到槽位 {target_slot}: {target_auth[2]['email']} ({plan_str}){prev_msg}")
+    print(tr("switched_slot", slot=target_slot, email=target_auth[2]["email"], plan=plan_str, prev=prev_msg))
     if no_restart and original_chatgpt_pids():
-        print("ℹ️  使用了 --no-restart：Codex CLI 已立即生效；ChatGPT.app 需重启后生效。")
+        print(tr("no_restart_note"))
 
     warn = check_config_provider_warning()
     if warn:
@@ -1106,12 +1174,12 @@ def cmd_next(args: argparse.Namespace) -> int:
 
     ready = [int(s["slot"]) for s in slots if slot_auth_path(int(s["slot"])).is_file()]
     if not ready:
-        print("错误: 还没有已就绪的槽位，请先运行 `cx add` 或 `cx save 1`。", file=sys.stderr)
+        print(tr("err_no_ready_slots"), file=sys.stderr)
         return 1
     if len(ready) == 1:
         only = ready[0]
         if active_slot == only:
-            print(f"当前只有槽位 {only} 已就绪，请先运行 `cx add` 录入更多账号。")
+            print(tr("only_one_ready_slot", slot=only))
             return 0
         target = only
     else:
@@ -1129,9 +1197,9 @@ def cmd_sync(args: argparse.Namespace) -> int:
         slots = load_roster()
         matched = sync_live_auth_to_slot(slots, quiet=False)
         if matched is None:
-            print(f"当前 {AUTH_FILE} 未匹配到任何清单槽位，未做同步。")
+            print(tr("sync_unmatched", auth_file=AUTH_FILE))
             return 1
-        print(f"✅ 槽位 {matched} 凭证已是最新。")
+        print(tr("sync_up_to_date", slot=matched))
     return 0
 
 
@@ -1140,18 +1208,18 @@ def cmd_save(args: argparse.Namespace) -> int:
         slots = load_roster()
         live = read_auth_file(AUTH_FILE)
         if not live:
-            print(f"错误: 找不到有效的 {AUTH_FILE}。", file=sys.stderr)
+            print(tr("err_auth_not_found", auth_file=AUTH_FILE), file=sys.stderr)
             return 1
         raw, _, info = live
         if info["auth_mode"] != "chatgpt" or not info["email"]:
-            print(f"错误: 当前 {AUTH_FILE} 不是 ChatGPT 登录态 (auth_mode={info['auth_mode']})。", file=sys.stderr)
+            print(tr("err_not_chatgpt_auth", auth_file=AUTH_FILE, mode=info["auth_mode"]), file=sys.stderr)
             return 1
 
         target_slot = args.slot
         if target_slot is None:
             matched = find_slot_by_email(slots, info["email"])
             if not matched:
-                print(f"错误: 当前登录邮箱 {info['email']} 不在账号清单中；如需存为新槽位，请指定槽位号: cx save <号>", file=sys.stderr)
+                print(tr("err_email_not_in_roster", email=info["email"]), file=sys.stderr)
                 return 1
             target_slot = int(matched["slot"])
         else:
@@ -1159,8 +1227,7 @@ def cmd_save(args: argparse.Namespace) -> int:
             if existing:
                 if existing["email"].strip().lower() != info["email"].lower() and not args.force:
                     print(
-                        f"错误: 槽位 {target_slot} 绑定的是 {existing['email']}，但当前登录的是 {info['email']}。\n"
-                        "如确需覆盖绑定，请加 --force。",
+                        tr("err_slot_bound_other", slot=target_slot, existing_email=existing["email"], live_email=info["email"]),
                         file=sys.stderr,
                     )
                     return 1
@@ -1172,7 +1239,7 @@ def cmd_save(args: argparse.Namespace) -> int:
                 save_roster(slots)
 
         atomic_write_bytes(slot_auth_path(target_slot), raw, mode=0o600)
-        print(f"✅ 已保存当前凭证到槽位 {target_slot}: {info['email']} ({info['plan'] or 'chatgpt'})")
+        print(tr("saved_slot", slot=target_slot, email=info["email"], plan=info["plan"] or "chatgpt"))
     return 0
 
 
@@ -1180,20 +1247,20 @@ def cmd_totp(args: argparse.Namespace) -> int:
     slots = load_roster()
     entry = find_slot_by_num(slots, args.slot)
     if not entry:
-        print(f"错误: 槽位 {args.slot} 不存在。", file=sys.stderr)
+        print(tr("err_slot_missing", slot=args.slot), file=sys.stderr)
         return 1
     secret = entry.get("totp_secret", "")
     if not secret:
-        print(f"错误: 槽位 {args.slot} 未保存 2FA 密钥。", file=sys.stderr)
+        print(tr("err_no_totp_slot", slot=args.slot), file=sys.stderr)
         return 1
 
     code, rem = generate_totp(secret)
     copied = pbcopy(code)
-    copy_note = "，已复制到剪贴板" if copied else ""
-    print(f"槽位 {args.slot} ({entry['email']}) 2FA 验证码: {code}（剩余 {rem}s{copy_note}）")
+    copy_note = tr("copied_suffix") if copied else ""
+    print(tr("totp_output", slot=args.slot, email=entry["email"], code=code, rem=rem, copied=copy_note))
     if rem <= 5:
         next_code, _ = generate_totp(secret, now=time.time() + 30)
-        print(f"即将刷新，下一组验证码: {next_code}")
+        print(tr("totp_next", code=next_code))
     return 0
 
 
@@ -1201,18 +1268,18 @@ def cmd_copy(args: argparse.Namespace) -> int:
     slots = load_roster()
     entry = find_slot_by_num(slots, args.slot)
     if not entry:
-        print(f"错误: 槽位 {args.slot} 不存在。", file=sys.stderr)
+        print(tr("err_slot_missing", slot=args.slot), file=sys.stderr)
         return 1
 
     field = args.field
     if field:
         return _copy_field(entry, field)
 
-    print(f"槽位 {args.slot}: {entry['email']}")
-    print("快捷复制: [e] 邮箱  [p] 密码  [t] 实时2FA码  [q] 退出")
+    print(tr("copy_slot_header", slot=args.slot, email=entry["email"]))
+    print(tr("copy_menu"))
     while True:
         try:
-            choice = input("选择 (e/p/t/q): ").strip().lower()
+            choice = input(tr("copy_prompt")).strip().lower()
         except (EOFError, KeyboardInterrupt):
             print()
             return 0
@@ -1225,36 +1292,36 @@ def cmd_copy(args: argparse.Namespace) -> int:
         elif choice in ("t", "3", "totp", "2fa"):
             _copy_field(entry, "totp")
         else:
-            print("请输入 e / p / t / q")
+            print(tr("copy_invalid"))
 
 
 def _copy_field(entry: dict, field: str) -> int:
     f = field.lower()
     if f in ("e", "email"):
         pbcopy(entry.get("email", ""))
-        print(f"📋 已复制邮箱: {entry.get('email', '')}")
+        print(tr("copied_email", email=entry.get("email", "")))
         return 0
     if f in ("p", "pass", "password"):
         pwd = entry.get("password", "")
         if not pwd:
-            print("错误: 该槽位未保存密码。", file=sys.stderr)
+            print(tr("err_no_password"), file=sys.stderr)
             return 1
         pbcopy(pwd)
-        print(f"📋 已复制槽位 {entry['slot']} 的密码到剪贴板（终端不回显）")
+        print(tr("copied_password", slot=entry["slot"]))
         return 0
     if f in ("t", "totp", "2fa"):
         secret = entry.get("totp_secret", "")
         if not secret:
-            print("错误: 该槽位未保存 2FA 密钥。", file=sys.stderr)
+            print(tr("err_no_totp"), file=sys.stderr)
             return 1
         code, rem = generate_totp(secret)
         pbcopy(code)
-        print(f"📋 已复制 2FA 验证码: {code}（剩余 {rem}s）")
+        print(tr("copied_totp", code=code, rem=rem))
         if rem <= 5:
             next_code, _ = generate_totp(secret, now=time.time() + 30)
-            print(f"   下一组即将生效: {next_code}")
+            print(tr("copied_totp_next", code=next_code))
         return 0
-    print(f"错误: 不支持的字段 {field}（可用: email / pass / totp）", file=sys.stderr)
+    print(tr("err_unsupported_field", field=field), file=sys.stderr)
     return 1
 
 
@@ -1310,15 +1377,15 @@ def _run_app_server_login(
     env = os.environ.copy()
     env["CODEX_HOME"] = str(tmp_home)
 
-    label = expected_email or "新账号（登录后自动识别邮箱）"
-    print(f"=== 开始录入槽位 {target_slot}: {label} ===")
-    print("（通过官方 codex app-server 在隔离目录发起登录，不会影响当前 auth.json、ChatGPT.app 或普通浏览器窗口）")
+    label = expected_email or tr("new_account_label")
+    print(tr("login_start", slot=target_slot, label=label))
+    print(tr("login_isolated_note"))
     if expected_email and pbcopy(expected_email):
-        print(f"📋 已自动复制邮箱到剪贴板: {expected_email}")
+        print(tr("login_email_copied", email=expected_email))
     if entry and (entry.get("password") or entry.get("totp_secret")):
-        print("登录过程中随时单键操作: [e] 复制邮箱  [p] 复制密码  [t] 复制实时2FA码  [i] 重开无痕登录页  [q] 取消\n")
+        print(tr("login_keys_full") + "\n")
     else:
-        print("登录过程中随时单键操作: [e] 复制邮箱  [i] 重开无痕登录页  [q] 取消\n")
+        print(tr("login_keys_basic") + "\n")
 
     proc = subprocess.Popen(
         [CODEX_BIN, "-c", 'cli_auth_credentials_store="file"', "app-server"],
@@ -1364,9 +1431,9 @@ def _run_app_server_login(
                     state["url"] = open_url
                     opened = open_chrome_incognito(open_url)
                     if opened:
-                        sys.stdout.write("\r\n🌐 已在无痕浏览器窗口打开官方登录链接（如有多工作区请选择目标 Team / Business 工作区）。\r\n")
+                        sys.stdout.write(f"\r\n{tr('login_opened_incognito')}\r\n")
                     else:
-                        sys.stdout.write(f"\r\n🌐 请在无痕浏览器窗口打开以下官方登录链接:\r\n{open_url}\r\n")
+                        sys.stdout.write(f"\r\n{tr('login_open_manual')}\r\n{open_url}\r\n")
                     sys.stdout.flush()
                 else:
                     state["error"] = json.dumps(msg, ensure_ascii=False)
@@ -1406,7 +1473,7 @@ def _run_app_server_login(
                     if ch == "e" and expected_email:
                         sys.stdout.write("\r\n")
                         pbcopy(expected_email)
-                        print(f"📋 已复制邮箱: {expected_email}")
+                        print(tr("copied_email", email=expected_email))
                     elif ch == "p" and entry:
                         sys.stdout.write("\r\n")
                         _copy_field(entry, "pass")
@@ -1417,9 +1484,9 @@ def _run_app_server_login(
                         url = state.get("url")
                         if isinstance(url, str) and url:
                             open_chrome_incognito(url)
-                            sys.stdout.write("\r\n🌐 已重新在无痕窗口打开登录链接。\r\n")
+                            sys.stdout.write(f"\r\n{tr('login_reopened')}\r\n")
                         else:
-                            sys.stdout.write("\r\n⏳ 尚未获取到登录链接，请稍等一秒再按 i。\r\n")
+                            sys.stdout.write(f"\r\n{tr('login_url_waiting')}\r\n")
                         sys.stdout.flush()
                     elif ch in ("q", "\x03"):
                         cancelled = True
@@ -1444,20 +1511,20 @@ def _run_app_server_login(
 
     try:
         if cancelled:
-            print("\n已取消本次登录。")
+            print(f"\n{tr('login_cancelled')}")
             return 130
 
         tmp_auth = tmp_home / "auth.json"
         parsed = read_auth_file(tmp_auth)
         if not state["success"] or not parsed:
-            print(f"\n❌ 登录未完成: {state.get('error') or '未生成 auth.json'}")
+            print(f"\n{tr('login_failed', error=state.get('error') or tr('login_no_auth_generated'))}")
             return 1
 
         raw, _, info = parsed
         actual_email = info["email"].strip()
         if expected_email and actual_email.lower() != expected_email.lower():
-            print(f"\n⚠️  邮箱不匹配！期望 {expected_email}，但浏览器登录了 {actual_email}。")
-            print("未覆盖目标槽位；请确认在无痕窗口点击 Use another account 后重试。")
+            print(f"\n{tr('login_email_mismatch', expected=expected_email, actual=actual_email)}")
+            print(tr("login_email_mismatch_hint"))
             return 1
 
         with FileLock(LOCK_FILE):
@@ -1465,7 +1532,7 @@ def _run_app_server_login(
             existing_email_slot = find_slot_by_email(slots, actual_email)
             if is_new and existing_email_slot:
                 target_slot = int(existing_email_slot["slot"])
-                print(f"\nℹ️  邮箱 {actual_email} 已存在于槽位 {target_slot}，已更新该槽位凭证。")
+                print(f"\n{tr('login_email_exists_updated', email=actual_email, slot=target_slot)}")
             elif is_new:
                 if find_slot_by_num(slots, target_slot):
                     target_slot = _next_free_slot(slots)
@@ -1479,10 +1546,10 @@ def _run_app_server_login(
             atomic_write_bytes(slot_auth_path(target_slot), raw, mode=0o600)
 
         plan_str = info["plan"] or "chatgpt"
-        print(f"\n✅ 槽位 {target_slot} 录入成功: {actual_email} ({plan_str})")
+        print(f"\n{tr('login_success', slot=target_slot, email=actual_email, plan=plan_str)}")
         if use_after:
             return switch_to_slot(target_slot, no_restart=no_restart, force=True)
-        print(f"以后随时运行 `cx {target_slot}` 即可一键切换。")
+        print(tr("login_next_hint", slot=target_slot))
         return 0
     finally:
         shutil.rmtree(tmp_home, ignore_errors=True)
@@ -1492,7 +1559,7 @@ def cmd_login(args: argparse.Namespace) -> int:
     slots = load_roster()
     entry = find_slot_by_num(slots, args.slot)
     if not entry:
-        print(f"错误: 槽位 {args.slot} 不存在。新增账号请运行 `cx add [邮箱]`。", file=sys.stderr)
+        print(tr("err_slot_missing_add", slot=args.slot), file=sys.stderr)
         return 1
     return _run_app_server_login(
         args.slot,
@@ -1510,7 +1577,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     if email:
         dup = find_slot_by_email(slots, email)
         if dup:
-            print(f"ℹ️  {email} 已在槽位 {dup['slot']}，直接为其重新登录更新凭证。")
+            print(tr("add_existing_email", email=email, slot=dup["slot"]))
             return _run_app_server_login(
                 int(dup["slot"]),
                 dup["email"].strip(),
@@ -1522,7 +1589,7 @@ def cmd_add(args: argparse.Namespace) -> int:
 
     target_slot = args.slot if args.slot is not None else _next_free_slot(slots)
     if find_slot_by_num(slots, target_slot):
-        print(f"错误: 槽位 {target_slot} 已被占用，请换一个 --slot 编号或省略让系统自动分配。", file=sys.stderr)
+        print(tr("err_slot_occupied", slot=target_slot), file=sys.stderr)
         return 1
 
     entry = {
@@ -1546,12 +1613,12 @@ def cmd_rm(args: argparse.Namespace) -> int:
         slots = load_roster()
         entry = find_slot_by_num(slots, args.slot)
         if not entry:
-            print(f"错误: 槽位 {args.slot} 不存在。", file=sys.stderr)
+            print(tr("err_slot_missing", slot=args.slot), file=sys.stderr)
             return 1
         new_slots = [s for s in slots if int(s["slot"]) != args.slot]
         save_roster(new_slots)
         slot_auth_path(args.slot).unlink(missing_ok=True)
-    print(f"✅ 已移除槽位 {args.slot} ({entry['email']})。")
+    print(tr("removed_slot", slot=args.slot, email=entry["email"]))
     return 0
 
 
@@ -1588,7 +1655,7 @@ def send_macos_notification(title: str, subtitle: str, body: str) -> None:
 def load_auto_config() -> dict:
     default = {
         "enabled": False,
-        "resume_prompt": DEFAULT_RESUME_PROMPT,
+        "resume_prompt": default_resume_prompt(),
         "max_switches_per_10m": 5,
         "cooldown_seconds": 15,
     }
@@ -1703,16 +1770,16 @@ def cmd_auto(args: argparse.Namespace) -> int:
         save_auto_config(cfg)
         active, pid = running_bridge_status()
         gui_bridge = configured_gui_bridge_path()
-        print("✅ 自动切号并原会话续跑已开启。")
+        print(tr("auto_enabled"))
         if active:
-            print(f"   ChatGPT.app 桥接已就绪 (PID={pid})，额度耗尽时将自动切号并在原会话继续。")
+            print(tr("auto_bridge_ready", pid=pid))
         elif sys.platform == "darwin" and not gui_bridge:
-            print("   ⚠️  尚未配置 macOS GUI 环境变量 CODEX_CLI_PATH，ChatGPT.app 尚未挂载自动切号桥接。")
-            print("   请运行 `./install.sh --enable-desktop-bridge` 并重启一次 ChatGPT.app（终端 `cx exec` 无需桥接即可直接使用）。")
+            print(tr("auto_no_gui_bridge"))
+            print(tr("auto_no_gui_bridge_hint"))
         elif original_chatgpt_pids():
-            print("   ⚠️  当前运行中的 ChatGPT.app 尚未加载新版桥接，请重启一次 ChatGPT.app（或运行 `cx auto reload`）。")
+            print(tr("auto_app_needs_reload"))
         else:
-            print("   下次启动 ChatGPT.app 时将自动生效。")
+            print(tr("auto_next_launch"))
         return 0
 
     if action == "off":
@@ -1720,31 +1787,31 @@ def cmd_auto(args: argparse.Namespace) -> int:
         cfg["enabled"] = False
         save_auto_config(cfg)
         PENDING_RESUME_FILE.unlink(missing_ok=True)
-        print("⏸️  自动切号并原会话续跑已关闭。")
+        print(tr("auto_disabled"))
         return 0
 
     if action == "reload":
         if sys.platform != "darwin":
-            print("ℹ️  `cx auto reload` 仅用于重启 macOS 桌面端 ChatGPT.app。")
+            print(tr("auto_reload_macos_only"))
             return 0
         if not original_chatgpt_pids():
-            print("ChatGPT.app 未运行，正在启动以加载桥接...")
+            print(tr("auto_starting_app"))
             start_chatgpt_app()
             return 0
-        print("正在重启 ChatGPT.app 以加载自动切号桥接...")
+        print(tr("auto_restarting_app"))
         stop_chatgpt_app()
         start_chatgpt_app()
         time.sleep(2.5)
         active, pid = running_bridge_status()
         if active:
-            print(f"✅ ChatGPT.app 已重启并加载自动切号桥接 (PID={pid})。")
+            print(tr("auto_restarted_ready", pid=pid))
         else:
-            print("ℹ️  ChatGPT.app 已重启（桥接进程将在会话连接时启动）。")
+            print(tr("auto_restarted_pending"))
         return 0
 
     if action == "log":
         if not FAILOVER_LOG_FILE.is_file():
-            print("暂无自动切号日志。")
+            print(tr("auto_no_log"))
             return 0
         lines = FAILOVER_LOG_FILE.read_text(encoding="utf-8", errors="replace").splitlines()
         for ln in lines[-30:]:
@@ -1756,27 +1823,39 @@ def cmd_auto(args: argparse.Namespace) -> int:
     active, pid = running_bridge_status()
     app_running = bool(original_chatgpt_pids())
     gui_bridge = configured_gui_bridge_path()
-    print(f"自动切号续跑: {'✅ 已开启' if cfg.get('enabled') else '⏸️ 已关闭'}")
+    print(tr("auto_status_line", state=tr("auto_state_on") if cfg.get("enabled") else tr("auto_state_off")))
     if sys.platform == "darwin":
         if active:
-            print(f"ChatGPT.app 桥接: ✅ 已就绪 (PID={pid})")
+            print(tr("auto_bridge_status_ready", pid=pid))
         elif not gui_bridge:
-            print("ChatGPT.app 桥接: 未注册（运行 `./install.sh --enable-desktop-bridge` 启用桌面端无感拦截）")
+            print(tr("auto_bridge_status_unregistered"))
         elif app_running:
-            print("ChatGPT.app 桥接: ⚠️ 运行中但未挂载桥接，运行 `cx auto reload` 重启一次即生效")
+            print(tr("auto_bridge_status_running_old"))
         else:
-            print(f"ChatGPT.app 桥接: 已注册 ({gui_bridge})，启动 ChatGPT.app 后自动加载")
-    print(f"冷却/限频: 最小间隔 {cfg.get('cooldown_seconds', 15)}s，10 分钟内最多 {cfg.get('max_switches_per_10m', 5)} 次")
-    print(f"续跑提示词: {cfg.get('resume_prompt', DEFAULT_RESUME_PROMPT)}")
+            print(tr("auto_bridge_status_registered", path=gui_bridge))
+    print(
+        tr(
+            "auto_cooldown_line",
+            cooldown=cfg.get("cooldown_seconds", 15),
+            max_switches=cfg.get("max_switches_per_10m", 5),
+        )
+    )
+    print(tr("auto_prompt_line", prompt=cfg.get("resume_prompt", default_resume_prompt())))
 
     hist = load_auto_history()
     if hist:
-        print("\n最近自动切号记录:")
+        print(f"\n{tr('auto_history_header')}")
         for item in hist[-5:]:
             ts = datetime.fromtimestamp(float(item.get("ts") or 0)).strftime("%m/%d %H:%M:%S")
             print(
-                f"  - {ts}  槽位 {item.get('from_slot')} → 槽位 {item.get('to_slot')} "
-                f"({item.get('reason')}, threads={item.get('thread_count', 1)})"
+                tr(
+                    "auto_history_item",
+                    ts=ts,
+                    from_slot=item.get("from_slot"),
+                    to_slot=item.get("to_slot"),
+                    reason=item.get("reason"),
+                    threads=item.get("thread_count", 1),
+                )
             )
     return 0
 
@@ -1806,7 +1885,11 @@ def cmd_failover_internal(args: argparse.Namespace) -> int:
         if len(recent_10m) >= max_10m:
             PENDING_RESUME_FILE.unlink(missing_ok=True)
             failover_log(f"abort _failover: exceeded {max_10m} switches in 10m")
-            send_macos_notification("Codex 自动切号已暂停", "触发防循环保护", f"10 分钟内已切换 {len(recent_10m)} 次，请检查 cx 状态")
+            send_macos_notification(
+                tr("notif_loop_title"),
+                tr("notif_loop_sub"),
+                tr("notif_loop_body", count=len(recent_10m)),
+            )
             return 1
 
         usage_map = fetch_all_usage(slots)
@@ -1832,11 +1915,16 @@ def cmd_failover_internal(args: argparse.Namespace) -> int:
             PENDING_RESUME_FILE.unlink(missing_ok=True)
             if all_soonest:
                 ra, sn = all_soonest
-                msg = f"最快刷新: 槽位 {sn} @ {format_reset_clock(ra)} ({format_countdown(ra - now)})"
+                msg = tr(
+                    "notif_all_full_soonest",
+                    slot=sn,
+                    clock=format_reset_clock(ra),
+                    countdown=format_countdown(ra - now),
+                )
             else:
-                msg = "请运行 cx 查看各槽位额度状态"
+                msg = tr("notif_all_full_check")
             failover_log(f"all slots exhausted (active={active_slot}); {msg}")
-            send_macos_notification("Codex 所有账号额度已满", "无法自动切号", msg)
+            send_macos_notification(tr("notif_all_full_title"), tr("notif_all_full_sub"), msg)
             return 1
 
         # Stamp from_slot / to_slot into .pending-resume.json and refresh timestamp
@@ -1861,12 +1949,12 @@ def cmd_failover_internal(args: argparse.Namespace) -> int:
         })
 
     target_entry = find_slot_by_num(slots, best_slot)
-    target_email = target_entry["email"] if target_entry else f"槽位 {best_slot}"
+    target_email = target_entry["email"] if target_entry else tr("slot_label", slot=best_slot)
     failover_log(f"switching slot {active_slot} -> {best_slot} ({target_email}), reason={reason}, threads={thread_count}")
     send_macos_notification(
-        "Codex 额度耗尽 · 自动切号中",
-        f"槽位 {active_slot or '?'} → 槽位 {best_slot}",
-        f"正在切换到 {target_email} 并恢复原会话继续工作…",
+        tr("notif_switching_title"),
+        tr("notif_switching_sub", from_slot=active_slot or "?", to_slot=best_slot),
+        tr("notif_switching_body", target=target_email),
     )
     return switch_to_slot(best_slot, no_restart=False, force=True)
 
@@ -1885,7 +1973,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
     if not thread_id:
         thread_id, cwd = find_latest_desktop_thread()
     if not thread_id:
-        print("错误: 找不到最近的本地会话，请用 --thread <id> 指定。", file=sys.stderr)
+        print(tr("err_no_recent_thread"), file=sys.stderr)
         return 1
 
     target_slot = args.slot
@@ -1896,14 +1984,21 @@ def cmd_resume(args: argparse.Namespace) -> int:
         if best_slot is None:
             if soonest:
                 ra, sn = soonest
-                print(f"⏳ 所有槽位均已满。最快刷新: 槽位 {sn} @ {format_reset_clock(ra)} ({format_countdown(ra - time.time())})")
+                print(
+                    tr(
+                        "resume_all_full",
+                        slot=sn,
+                        clock=format_reset_clock(ra),
+                        countdown=format_countdown(ra - time.time()),
+                    )
+                )
             else:
-                print("❌ 未找到可用槽位。", file=sys.stderr)
+                print(tr("err_no_avail_slot"), file=sys.stderr)
             return 1
         target_slot = best_slot
 
     cfg = load_auto_config()
-    prompt = args.prompt or str(cfg.get("resume_prompt") or DEFAULT_RESUME_PROMPT)
+    prompt = args.prompt or str(cfg.get("resume_prompt") or default_resume_prompt())
     turn_params = {"cwd": cwd} if cwd else {}
     pending = {
         "version": 1,
@@ -1920,7 +2015,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
         ],
     }
     atomic_write_json(PENDING_RESUME_FILE, pending, mode=0o600)
-    print(f"🎯 准备切换到槽位 {target_slot} 并在会话 {thread_id} 中自动续跑...")
+    print(tr("resume_preparing", slot=target_slot, thread_id=thread_id))
     return switch_to_slot(target_slot, no_restart=False, force=True)
 
 
@@ -1930,13 +2025,13 @@ def cmd_exec(args: argparse.Namespace) -> int:
     if raw_args and raw_args[0] == "--":
         raw_args = raw_args[1:]
     if not raw_args:
-        print("用法: cx exec [codex exec 参数...] <任务提示词>", file=sys.stderr)
-        print('示例: cx exec "继续修复单测直到全部通过"', file=sys.stderr)
+        print(tr("exec_usage"), file=sys.stderr)
+        print(tr("exec_example"), file=sys.stderr)
         return 2
 
     user_wants_json = "--json" in raw_args
     cfg = load_auto_config()
-    resume_prompt = str(cfg.get("resume_prompt") or DEFAULT_RESUME_PROMPT)
+    resume_prompt = str(cfg.get("resume_prompt") or default_resume_prompt())
     max_attempts = max(2, len(load_roster()) + 1)
 
     thread_id: str | None = None
@@ -2017,7 +2112,7 @@ def cmd_exec(args: argparse.Namespace) -> int:
             return rc
 
         if not thread_id:
-            print("❌ 触发额度上限，但未捕获到会话 ID，无法自动续跑。", file=sys.stderr)
+            print(tr("exec_no_thread_id"), file=sys.stderr)
             return rc or 1
 
         with FileLock(LOCK_FILE):
@@ -2030,15 +2125,23 @@ def cmd_exec(args: argparse.Namespace) -> int:
             if soonest:
                 ra, sn = soonest
                 print(
-                    f"\n⏳ 所有槽位额度均已用尽。最快刷新: 槽位 {sn} @ "
-                    f"{format_reset_clock(ra)} ({format_countdown(ra - time.time())})",
+                    "\n"
+                    + tr(
+                        "exec_all_exhausted_soonest",
+                        slot=sn,
+                        clock=format_reset_clock(ra),
+                        countdown=format_countdown(ra - time.time()),
+                    ),
                     file=sys.stderr,
                 )
             else:
-                print("\n⏳ 所有槽位额度均已用尽，无可用替代账号。", file=sys.stderr)
+                print(f"\n{tr('exec_all_exhausted')}", file=sys.stderr)
             return rc or 1
 
-        print(f"\n🔄 槽位 {active_slot} 额度耗尽，自动切换到槽位 {best_slot} 并在原会话 {thread_id} 继续执行...\n", file=sys.stderr)
+        print(
+            f"\n{tr('exec_switching', from_slot=active_slot, to_slot=best_slot, thread_id=thread_id)}\n",
+            file=sys.stderr,
+        )
         sw_rc = switch_to_slot(best_slot, no_restart=True, force=True)
         if sw_rc != 0:
             return sw_rc
@@ -2046,146 +2149,223 @@ def cmd_exec(args: argparse.Namespace) -> int:
     return 1
 
 
+def cmd_lang(args: argparse.Namespace, *, cli_lang_override: str | None = None) -> int:
+    value = args.locale
+    if value:
+        if value.strip().lower() == "auto":
+            LANG_FILE.unlink(missing_ok=True)
+            cx_i18n.set_locale(None)
+            resolved = cx_i18n.resolve_locale(lang_file=LANG_FILE)
+            print(tr("lang_reset_auto", locale=resolved, label=cx_i18n.LOCALE_LABELS[resolved]))
+            return 0
+        norm = cx_i18n.normalize_locale(value)
+        if norm is None:
+            print(
+                tr("err_unsupported_lang", lang=value, supported=", ".join(cx_i18n.SUPPORTED_LOCALES)),
+                file=sys.stderr,
+            )
+            return 2
+        ensure_accounts_dir()
+        atomic_write_bytes(LANG_FILE, (norm + "\n").encode("utf-8"), mode=0o600)
+        cx_i18n.set_locale(norm)
+        print(tr("lang_saved", locale=norm, label=cx_i18n.LOCALE_LABELS[norm]))
+        return 0
+
+    resolved = current_locale()
+    if cli_lang_override:
+        source = tr("lang_source_cli")
+    elif (os.environ.get("CX_LANG") or "").strip().lower() not in ("", "auto"):
+        source = tr("lang_source_env")
+    elif cx_i18n.read_saved_locale(LANG_FILE) is not None:
+        source = tr("lang_source_saved")
+    else:
+        source = tr("lang_source_system")
+    print(tr("lang_current", locale=resolved, label=cx_i18n.LOCALE_LABELS[resolved], source=source))
+    print(tr("lang_supported", supported=", ".join(cx_i18n.SUPPORTED_LOCALES)))
+    return 0
+
+
 # ---------------------------------------------------------------------------
 # CLI entrypoint
 # ---------------------------------------------------------------------------
 
+def _extract_leading_lang(argv: list[str]) -> tuple[str | None, list[str]]:
+    """Extract global --lang <locale> / --lang=<locale> before any subcommand."""
+    lang_val: str | None = None
+    rest: list[str] = []
+    i = 0
+    stop_scan = False
+    while i < len(argv):
+        tok = argv[i]
+        if stop_scan:
+            rest.append(tok)
+            i += 1
+            continue
+        if tok == "--":
+            stop_scan = True
+            rest.append(tok)
+            i += 1
+            continue
+        if tok == "--lang" and i + 1 < len(argv):
+            lang_val = argv[i + 1]
+            i += 2
+            continue
+        if tok.startswith("--lang="):
+            lang_val = tok.split("=", 1)[1]
+            i += 1
+            continue
+        if not tok.startswith("-"):
+            # Once a subcommand starts (especially `exec`), stop intercepting flags.
+            stop_scan = True
+        rest.append(tok)
+        i += 1
+    return lang_val, rest
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cx",
-        description="Codex CLI / ChatGPT.app 多账号快速切换、实时额度监控与自动续跑助手",
+        description=tr("cli_desc"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=(
-            "常用命令:\n"
-            "  cx                    实时查看所有账号 5h/7d 额度与 5h 刷新时间\n"
-            "  cx watch              实时每秒倒计时看板（支持按键 r 刷新 / b 切最满 / 1-9 切号）\n"
-            "  cx best               自动选 5h 额度最充裕的账号一键切换\n"
-            "  cx auto [on|off|status|reload|log]  管理 ChatGPT.app 额度耗尽自动切号续跑\n"
-            "  cx resume [槽位]       手动切号并在 ChatGPT.app 最近会话中继续工作\n"
-            "  cx exec <任务>         终端自动切号续跑封装（撞限额自动换号续跑原会话）\n"
-            "  cx 1 / cx 2 / cx 3    一键切换到指定槽位（自动回写令牌 + 重启 ChatGPT.app）\n"
-            "  cx 2 -n               仅切换 ~/.codex/auth.json，不重启 ChatGPT.app\n"
-            "  cx next               轮换到下一个已就绪账号\n"
-            "  cx add [邮箱]          新增一个账号并自动分配新槽位\n"
-            "  cx login <槽位>        重登/刷新已有槽位凭证\n"
-            "  cx rm <槽位>           移除指定槽位\n"
-            "  cx totp <槽位>         计算并复制实时 6 位 2FA 验证码\n"
-            "  cx copy <槽位> [email|pass|totp]  复制槽位信息到剪贴板（密码不回显）\n"
-            "  cx save [槽位号]       将当前 ~/.codex/auth.json 保存到对应槽位\n"
-        ),
+        epilog=tr("cli_epilog"),
     )
-    parser.add_argument("-o", "--offline", action="store_true", help="跳过联网查询，仅显示本地槽位状态")
+    parser.add_argument("--lang", dest="global_lang", help=tr("help_lang"))
+    parser.add_argument("-o", "--offline", action="store_true", help=tr("help_offline"))
     sub = parser.add_subparsers(dest="command")
 
-    p_ls = sub.add_parser("ls", aliases=["status", "quota", "q"], help="查看所有槽位状态与实时 5h/7d 额度")
-    p_ls.add_argument("-o", "--offline", action="store_true", help="跳过联网查询，仅显示本地状态")
+    p_ls = sub.add_parser("ls", aliases=["status", "quota", "q"], help=tr("help_cmd_ls"))
+    p_ls.add_argument("-o", "--offline", action="store_true", help=tr("help_offline"))
 
-    p_watch = sub.add_parser("watch", aliases=["w"], help="实时每秒倒计时看板（显示 5h 刷新倒计时）")
-    p_watch.add_argument("interval", nargs="?", type=int, default=60, help="云端同步间隔秒数（默认 60 秒，倒计时每秒刷新）")
-    p_watch.add_argument("-n", "--no-restart", action="store_true", help="在看板里按数字/b 切号时不重启 ChatGPT.app")
+    p_watch = sub.add_parser("watch", aliases=["w"], help=tr("help_cmd_watch"))
+    p_watch.add_argument("interval", nargs="?", type=int, default=60, help=tr("help_watch_interval"))
+    p_watch.add_argument("-n", "--no-restart", action="store_true", help=tr("help_watch_no_restart"))
 
-    p_best = sub.add_parser("best", help="自动切换到 5h 额度最充裕的可用槽位")
-    p_best.add_argument("-n", "--no-restart", action="store_true", help="不重启 ChatGPT.app")
+    p_best = sub.add_parser("best", help=tr("help_cmd_best"))
+    p_best.add_argument("-n", "--no-restart", action="store_true", help=tr("help_no_restart"))
 
-    p_auto = sub.add_parser("auto", help="管理 ChatGPT.app 额度耗尽自动切号并在原会话续跑")
-    p_auto.add_argument("action", nargs="?", choices=["on", "off", "status", "reload", "log"], default="status", help="操作: on/off/status/reload/log")
-    p_auto.add_argument("--prompt", help="自定义自动切号后的续跑提示词")
+    p_auto = sub.add_parser("auto", help=tr("help_cmd_auto"))
+    p_auto.add_argument("action", nargs="?", choices=["on", "off", "status", "reload", "log"], default="status", help=tr("help_auto_action"))
+    p_auto.add_argument("--prompt", help=tr("help_auto_prompt"))
 
-    p_resume = sub.add_parser("resume", help="切换账号并在 ChatGPT.app 原会话继续工作")
-    p_resume.add_argument("slot", nargs="?", type=int, help="可选目标槽位号（省略则自动挑最充裕槽位）")
-    p_resume.add_argument("--thread", help="可选指定会话 threadId（默认取最近桌面会话）")
-    p_resume.add_argument("--prompt", help="可选自定义续跑提示词")
-    p_resume.add_argument("--switch-away", action="store_true", help="自动选号时强制避开当前槽位")
+    p_resume = sub.add_parser("resume", help=tr("help_cmd_resume"))
+    p_resume.add_argument("slot", nargs="?", type=int, help=tr("help_resume_slot"))
+    p_resume.add_argument("--thread", help=tr("help_resume_thread"))
+    p_resume.add_argument("--prompt", help=tr("help_resume_prompt"))
+    p_resume.add_argument("--switch-away", action="store_true", help=tr("help_resume_switch_away"))
 
-    p_exec = sub.add_parser("exec", help="终端运行 codex exec，撞限额自动换号续跑原会话")
-    p_exec.add_argument("codex_args", nargs=argparse.REMAINDER, help="传给 codex exec 的参数")
+    p_exec = sub.add_parser("exec", help=tr("help_cmd_exec"))
+    p_exec.add_argument("codex_args", nargs=argparse.REMAINDER, help=tr("help_exec_args"))
 
     p_failover = sub.add_parser("_failover", help=argparse.SUPPRESS)
     p_failover.add_argument("--reason", default="usageLimitExceeded")
 
-    p_use = sub.add_parser("use", help="切换到指定槽位")
-    p_use.add_argument("slot", type=int, help="槽位号")
-    p_use.add_argument("-n", "--no-restart", action="store_true", help="不重启 ChatGPT.app")
-    p_use.add_argument("-f", "--force", action="store_true", help="即使已是当前账号也强制切换")
+    p_use = sub.add_parser("use", help=tr("help_cmd_use"))
+    p_use.add_argument("slot", type=int, help=tr("help_slot"))
+    p_use.add_argument("-n", "--no-restart", action="store_true", help=tr("help_no_restart"))
+    p_use.add_argument("-f", "--force", action="store_true", help=tr("help_force_switch"))
 
-    p_next = sub.add_parser("next", help="切换到下一个已就绪槽位")
-    p_next.add_argument("-n", "--no-restart", action="store_true", help="不重启 ChatGPT.app")
+    p_next = sub.add_parser("next", help=tr("help_cmd_next"))
+    p_next.add_argument("-n", "--no-restart", action="store_true", help=tr("help_no_restart"))
 
-    p_add = sub.add_parser("add", help="新增一个 ChatGPT 账号槽位并登录")
-    p_add.add_argument("email", nargs="?", help="可选目标邮箱（省略则登录后自动识别）")
-    p_add.add_argument("--slot", type=int, help="指定槽位号（默认自动分配下一个空位）")
-    p_add.add_argument("--password", help="可选保存密码以便后续快捷复制")
-    p_add.add_argument("--totp", help="可选保存 Base32 2FA 密钥")
-    p_add.add_argument("--use", action="store_true", help="录入后立即切换到该槽位")
-    p_add.add_argument("-n", "--no-restart", action="store_true", help="配合 --use 使用，不重启 ChatGPT.app")
+    p_add = sub.add_parser("add", help=tr("help_cmd_add"))
+    p_add.add_argument("email", nargs="?", help=tr("help_add_email"))
+    p_add.add_argument("--slot", type=int, help=tr("help_add_slot"))
+    p_add.add_argument("--password", help=tr("help_add_password"))
+    p_add.add_argument("--totp", help=tr("help_add_totp"))
+    p_add.add_argument("--use", action="store_true", help=tr("help_use_after"))
+    p_add.add_argument("-n", "--no-restart", action="store_true", help=tr("help_use_no_restart"))
 
-    p_login = sub.add_parser("login", help="一次性登录或刷新已有槽位")
-    p_login.add_argument("slot", type=int, help="目标槽位号")
-    p_login.add_argument("-i", "--incognito", action="store_true", help="兼容保留项（现已默认使用无痕窗口）")
-    p_login.add_argument("--use", action="store_true", help="录入后立即切换到该槽位")
-    p_login.add_argument("-n", "--no-restart", action="store_true", help="配合 --use 使用，不重启 ChatGPT.app")
+    p_login = sub.add_parser("login", help=tr("help_cmd_login"))
+    p_login.add_argument("slot", type=int, help=tr("help_login_slot"))
+    p_login.add_argument("-i", "--incognito", action="store_true", help=tr("help_login_incognito"))
+    p_login.add_argument("--use", action="store_true", help=tr("help_use_after"))
+    p_login.add_argument("-n", "--no-restart", action="store_true", help=tr("help_use_no_restart"))
 
-    p_rm = sub.add_parser("rm", help="移除指定槽位")
-    p_rm.add_argument("slot", type=int, help="要移除的槽位号")
+    p_rm = sub.add_parser("rm", help=tr("help_cmd_rm"))
+    p_rm.add_argument("slot", type=int, help=tr("help_rm_slot"))
 
-    p_totp = sub.add_parser("totp", aliases=["2fa"], help="计算并复制 6 位 2FA 验证码")
-    p_totp.add_argument("slot", type=int, help="槽位号")
+    p_totp = sub.add_parser("totp", aliases=["2fa"], help=tr("help_cmd_totp"))
+    p_totp.add_argument("slot", type=int, help=tr("help_slot"))
 
-    p_copy = sub.add_parser("copy", aliases=["cp"], help="复制邮箱/密码/2FA 到剪贴板")
-    p_copy.add_argument("slot", type=int, help="槽位号")
-    p_copy.add_argument("field", nargs="?", choices=["email", "pass", "password", "totp", "2fa", "e", "p", "t"], help="要复制的字段")
+    p_copy = sub.add_parser("copy", aliases=["cp"], help=tr("help_cmd_copy"))
+    p_copy.add_argument("slot", type=int, help=tr("help_slot"))
+    p_copy.add_argument("field", nargs="?", choices=["email", "pass", "password", "totp", "2fa", "e", "p", "t"], help=tr("help_copy_field"))
 
-    p_save = sub.add_parser("save", help="将当前 ~/.codex/auth.json 保存到槽位")
-    p_save.add_argument("slot", nargs="?", type=int, help="可选槽位号，省略则按邮箱自动匹配")
-    p_save.add_argument("-f", "--force", action="store_true", help="允许覆盖已有槽位的邮箱绑定")
+    p_save = sub.add_parser("save", help=tr("help_cmd_save"))
+    p_save.add_argument("slot", nargs="?", type=int, help=tr("help_save_slot"))
+    p_save.add_argument("-f", "--force", action="store_true", help=tr("help_save_force"))
 
-    sub.add_parser("sync", help="手动将当前 ~/.codex/auth.json 回写到对应槽位")
+    sub.add_parser("sync", help=tr("help_cmd_sync"))
+
+    p_lang = sub.add_parser("lang", aliases=["language"], help=tr("help_cmd_lang"))
+    p_lang.add_argument("locale", nargs="?", help=tr("help_lang_value"))
     return parser
 
 
 def main(argv: list[str]) -> int:
-    # Shorthand: `cx 2` or `cx 2 -n` -> `cx use 2 ...`
-    if argv and argv[0].isdigit():
-        argv = ["use", *argv]
+    cli_lang, argv = _extract_leading_lang(list(argv))
+    prev_locale = cx_i18n._CURRENT_LOCALE
+    override_active = False
+    if cli_lang is not None:
+        try:
+            resolved = cx_i18n.resolve_locale(cli_lang=cli_lang, lang_file=LANG_FILE)
+        except ValueError:
+            print(
+                tr("err_unsupported_lang", lang=cli_lang, supported=", ".join(cx_i18n.SUPPORTED_LOCALES)),
+                file=sys.stderr,
+            )
+            return 2
+        cx_i18n.set_locale(resolved)
+        override_active = True
 
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    try:
+        # Shorthand: `cx 2` or `cx 2 -n` -> `cx use 2 ...`
+        if argv and argv[0].isdigit():
+            argv = ["use", *argv]
 
-    if args.command in (None, "ls", "status", "quota", "q"):
-        return cmd_status(args)
-    if args.command in ("watch", "w"):
-        return cmd_watch(args)
-    if args.command == "best":
-        return cmd_best(args)
-    if args.command == "auto":
-        return cmd_auto(args)
-    if args.command == "resume":
-        return cmd_resume(args)
-    if args.command == "exec":
-        return cmd_exec(args)
-    if args.command == "_failover":
-        return cmd_failover_internal(args)
-    if args.command == "use":
-        return cmd_use(args)
-    if args.command == "next":
-        return cmd_next(args)
-    if args.command == "add":
-        return cmd_add(args)
-    if args.command == "login":
-        return cmd_login(args)
-    if args.command == "rm":
-        return cmd_rm(args)
-    if args.command in ("totp", "2fa"):
-        return cmd_totp(args)
-    if args.command in ("copy", "cp"):
-        return cmd_copy(args)
-    if args.command == "save":
-        return cmd_save(args)
-    if args.command == "sync":
-        return cmd_sync(args)
+        parser = build_parser()
+        args = parser.parse_args(argv)
 
-    parser.print_help()
-    return 1
+        if args.command in (None, "ls", "status", "quota", "q"):
+            return cmd_status(args)
+        if args.command in ("watch", "w"):
+            return cmd_watch(args)
+        if args.command == "best":
+            return cmd_best(args)
+        if args.command == "auto":
+            return cmd_auto(args)
+        if args.command == "resume":
+            return cmd_resume(args)
+        if args.command == "exec":
+            return cmd_exec(args)
+        if args.command == "_failover":
+            return cmd_failover_internal(args)
+        if args.command == "use":
+            return cmd_use(args)
+        if args.command == "next":
+            return cmd_next(args)
+        if args.command == "add":
+            return cmd_add(args)
+        if args.command == "login":
+            return cmd_login(args)
+        if args.command == "rm":
+            return cmd_rm(args)
+        if args.command in ("totp", "2fa"):
+            return cmd_totp(args)
+        if args.command in ("copy", "cp"):
+            return cmd_copy(args)
+        if args.command == "save":
+            return cmd_save(args)
+        if args.command == "sync":
+            return cmd_sync(args)
+        if args.command in ("lang", "language"):
+            return cmd_lang(args, cli_lang_override=cli_lang)
+
+        parser.print_help()
+        return 1
+    finally:
+        if override_active:
+            cx_i18n._CURRENT_LOCALE = prev_locale
 
 
 if __name__ == "__main__":
