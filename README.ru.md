@@ -3,6 +3,7 @@
 [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · **Русский** · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [Архитектура](docs/ARCHITECTURE.md)
 
 <p>
+  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/Tokenhub%20FREE-%D0%A4%D0%BE%D1%80%D1%83%D0%BC-ff9900?style=flat-square" alt="Форум Tokenhub FREE"></a>
   <a href="https://panxunying.github.io/ai-coding-welfare/ru/"><img src="https://img.shields.io/badge/%D0%9A%D0%B0%D1%82%D0%B0%D0%BB%D0%BE%D0%B3-AI%20Coding%20%D0%9A%D1%80%D0%B5%D0%B4%D0%B8%D1%82%D1%8B-22d3ee?style=flat-square" alt="Каталог бесплатных кредитов AI Coding"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.ru.md"><img src="https://img.shields.io/badge/%D0%A1%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D0%B9%20%D1%80%D0%B5%D0%BF%D0%BE%D0%B7%D0%B8%D1%82%D0%BE%D1%80%D0%B8%D0%B9-ai--coding--welfare-7c5cff?style=flat-square" alt="Репозиторий ai-coding-welfare"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.ru.md"><img src="https://img.shields.io/badge/%D0%A0%D0%B0%D1%81%D1%88%D0%B8%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D0%90%D0%B2%D1%82%D0%BE%D1%87%D0%B5%D0%BA--%D0%B8%D0%BD-10b981?style=flat-square" alt="Расширение авточек-ина"></a>

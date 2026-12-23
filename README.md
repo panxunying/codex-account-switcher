@@ -3,7 +3,8 @@
 **简体中文** · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [架构与原理](docs/ARCHITECTURE.md)
 
 <p>
-  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/%E7%A6%8F%E5%88%A9%E7%AB%99-%E5%9B%BD%E5%86%85%E7%9B%B4%E8%BF%9E%E9%95%9C%E5%83%8F-22d3ee?style=flat-square" alt="福利站国内直连镜像"></a>
+  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/Tokenhub%20FREE-%E8%AE%BA%E5%9D%9B-ff9900?style=flat-square" alt="Tokenhub FREE 论坛"></a>
+  <a href="https://ai.6659993.xyz/guide/"><img src="https://img.shields.io/badge/%E7%A6%8F%E5%88%A9%E7%AB%99-%E5%9B%BD%E5%86%85%E7%9B%B4%E8%BF%9E%E9%95%9C%E5%83%8F-22d3ee?style=flat-square" alt="福利站国内直连镜像"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare"><img src="https://img.shields.io/badge/%E9%85%8D%E5%A5%97%E5%AF%BC%E8%88%AA-ai--coding--welfare-7c5cff?style=flat-square" alt="AI Coding 福利站导航"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin"><img src="https://img.shields.io/badge/%E9%85%8D%E5%A5%97%E6%89%A9%E5%B1%95-%E5%A4%9A%E7%AB%99%E8%87%AA%E5%8A%A8%E7%AD%BE%E5%88%B0-10b981?style=flat-square" alt="多站自动签到扩展"></a>
   <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-16%20Languages-f59e0b?style=flat-square" alt="16 语言支持"></a>

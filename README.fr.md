@@ -3,6 +3,7 @@
 [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · **Français** · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [Architecture](docs/ARCHITECTURE.md)
 
 <p>
+  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/Tokenhub%20FREE-Forum-ff9900?style=flat-square" alt="Forum Tokenhub FREE"></a>
   <a href="https://panxunying.github.io/ai-coding-welfare/fr/"><img src="https://img.shields.io/badge/R%C3%A9pertoire-AI%20Coding%20Free%20Credits-22d3ee?style=flat-square" alt="Répertoire de crédits gratuits pour AI Coding"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.fr.md"><img src="https://img.shields.io/badge/D%C3%A9p%C3%B4t%20Principal-ai--coding--welfare-7c5cff?style=flat-square" alt="Dépôt ai-coding-welfare"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.fr.md"><img src="https://img.shields.io/badge/Extension-Auto%20Check--in-10b981?style=flat-square" alt="Extension Auto Check-in"></a>
