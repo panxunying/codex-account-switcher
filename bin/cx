@@ -506,7 +506,9 @@ def display_width(text: str) -> int:
 
 def pad_col(text: str, width: int) -> str:
     pad = max(0, width - display_width(text))
-    return text + (" " * pad)
+    # Terminals that reorder right-to-left text would otherwise swap neighbouring columns.
+    mark = "\u200e" if current_locale() in cx_i18n.RTL_LOCALES else ""
+    return f"{mark}{text}{' ' * pad}{mark}"
 
 
 def format_age(ts: float) -> str:
@@ -2227,9 +2229,9 @@ def build_parser() -> argparse.ArgumentParser:
         prog="cx",
         description=tr("cli_desc"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=tr("cli_epilog"),
+        epilog=tr("cli_epilog", locales="/".join(cx_i18n.SUPPORTED_LOCALES)),
     )
-    parser.add_argument("--lang", dest="global_lang", help=tr("help_lang"))
+    parser.add_argument("--lang", dest="global_lang", help=tr("help_lang", locales="/".join(cx_i18n.SUPPORTED_LOCALES)))
     parser.add_argument("-o", "--offline", action="store_true", help=tr("help_offline"))
     sub = parser.add_subparsers(dest="command")
 
@@ -2256,7 +2258,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_exec = sub.add_parser("exec", help=tr("help_cmd_exec"))
     p_exec.add_argument("codex_args", nargs=argparse.REMAINDER, help=tr("help_exec_args"))
 
-    p_failover = sub.add_parser("_failover", help=argparse.SUPPRESS)
+    # Internal command for the desktop bridge. Without help= argparse leaves it out of the list; SUPPRESS would be printed literally.
+    p_failover = sub.add_parser("_failover")
     p_failover.add_argument("--reason", default="usageLimitExceeded")
 
     p_use = sub.add_parser("use", help=tr("help_cmd_use"))
@@ -2297,8 +2300,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("sync", help=tr("help_cmd_sync"))
 
-    p_lang = sub.add_parser("lang", aliases=["language"], help=tr("help_cmd_lang"))
-    p_lang.add_argument("locale", nargs="?", help=tr("help_lang_value"))
+    p_lang = sub.add_parser("lang", aliases=["language"], help=tr("help_cmd_lang", count=len(cx_i18n.SUPPORTED_LOCALES)))
+    p_lang.add_argument("locale", nargs="?", help=tr("help_lang_value", locales=" / ".join(cx_i18n.SUPPORTED_LOCALES)))
     return parser
 
 

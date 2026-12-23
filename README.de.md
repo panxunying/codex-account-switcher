@@ -1,15 +1,15 @@
 # Codex Account Switcher (`cx`)
 
-[简体中文](README.md) · [English](README.en.md) · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · [日本語](README.ja.md) · **Deutsch** · [Architecture](docs/ARCHITECTURE.md)
+[简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · **Deutsch** · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [Architecture](docs/ARCHITECTURE.md)
 
 <p>
   <a href="https://panxunying.github.io/ai-coding-welfare/de/"><img src="https://img.shields.io/badge/Directory-AI%20Coding%20Free%20Credits-22d3ee?style=flat-square" alt="AI Coding Free Credits Directory"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.de.md"><img src="https://img.shields.io/badge/Companion%20Repo-ai--coding--welfare-7c5cff?style=flat-square" alt="ai-coding-welfare repository"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.de.md"><img src="https://img.shields.io/badge/Companion%20Ext-Auto%20Check--in-10b981?style=flat-square" alt="Auto Check-in Extension"></a>
-  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-6%20Languages-f59e0b?style=flat-square" alt="6 Languages"></a>
+  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-16%20Languages-f59e0b?style=flat-square" alt="16 Languages"></a>
 </p>
 
-Abhängigkeitsfreier lokaler Multi-Account-Umschalter, Live-Kontingent-Monitor und automatischer Failover-/Sitzungsfortsetzungs-Assistent für **Codex CLI** und **macOS ChatGPT.app (Codex Desktop)** — lokalisiert in **6 Sprachen** passend zum [**AI Coding Free Credits Directory**](https://github.com/panxunying/ai-coding-welfare/blob/main/README.de.md) (简体中文 / English / हिन्दी / Português (Brasil) / 日本語 / Deutsch).
+Abhängigkeitsfreier lokaler Multi-Account-Umschalter, Live-Kontingent-Monitor und automatischer Failover-/Sitzungsfortsetzungs-Assistent für **Codex CLI** und **macOS ChatGPT.app (Codex Desktop)** — lokalisiert in **16 Sprachen** passend zum [**AI Coding Free Credits Directory**](https://github.com/panxunying/ai-coding-welfare/blob/main/README.de.md) (简体中文 / 繁體中文 / English / Español / Português (Brasil) / Deutsch / Français / 日本語 / 한국어 / हिन्दी / العربية / Русский / Українська / Türkçe / ภาษาไทย / Bahasa Indonesia).
 
 Kein lokaler Reverse-Proxy, kein Neu-Signieren von Apps und keine externen Python-Abhängigkeiten (reine Python-3-Standardbibliothek): Melde jedes ChatGPT Plus / Team / Business-Konto einmalig per offiziellem OAuth an, überwache **5h-/7d-Kontingente und Reset-Countdowns in Echtzeit**, wechsle Slots mit einem Befehl oder schalte bei erreichtem Limit automatisch um und arbeite im **selben Thread** weiter.
 
@@ -133,9 +133,9 @@ cx resume 2             # Zu Slot 2 wechseln und fortsetzen
 
 ---
 
-## Mehrsprachigkeit (6 Sprachen)
+## Mehrsprachigkeit (16 Sprachen)
 
-Passend zur 6-Sprachen-Lokalisierung von [`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare/blob/main/README.de.md) und [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.de.md) (Details in [I18N.md](I18N.md)):
+Passend zur 16-Sprachen-Lokalisierung von [`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare/blob/main/README.de.md) und [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.de.md) (Details in [I18N.md](I18N.md)):
 
 ```bash
 cx lang de              # Deutsch dauerhaft als CLI-Sprache speichern (~/.codex/accounts/lang)

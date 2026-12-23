@@ -1,15 +1,15 @@
 # Codex Account Switcher (`cx`)
 
-[简体中文](README.md) · [English](README.en.md) · [हिन्दी](README.hi.md) · [Português (Brasil)](README.pt-BR.md) · **日本語** · [Deutsch](README.de.md) · [Architecture](docs/ARCHITECTURE.md)
+[简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **日本語** · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [Architecture](docs/ARCHITECTURE.md)
 
 <p>
   <a href="https://panxunying.github.io/ai-coding-welfare/ja/"><img src="https://img.shields.io/badge/Directory-AI%20Coding%20Free%20Credits-22d3ee?style=flat-square" alt="AI Coding Free Credits Directory"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.ja.md"><img src="https://img.shields.io/badge/Companion%20Repo-ai--coding--welfare-7c5cff?style=flat-square" alt="ai-coding-welfare repository"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.ja.md"><img src="https://img.shields.io/badge/Companion%20Ext-Auto%20Check--in-10b981?style=flat-square" alt="Auto Check-in Extension"></a>
-  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-6%20Languages-f59e0b?style=flat-square" alt="6 Languages"></a>
+  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-16%20Languages-f59e0b?style=flat-square" alt="16 Languages"></a>
 </p>
 
-**Codex CLI** と **macOS ChatGPT.app（Codex デスクトップ）** 向けのゼロ依存ローカルマルチアカウント切替・リアルタイム残量監視・自動フェイルオーバー＆同一セッション再開ツール。[**AI Coding Free Credits Directory**](https://github.com/panxunying/ai-coding-welfare/blob/main/README.ja.md) と統一された **6 言語**（简体中文 / English / हिन्दी / Português (Brasil) / 日本語 / Deutsch）に対応しています。
+**Codex CLI** と **macOS ChatGPT.app（Codex デスクトップ）** 向けのゼロ依存ローカルマルチアカウント切替・リアルタイム残量監視・自動フェイルオーバー＆同一セッション再開ツール。[**AI Coding Free Credits Directory**](https://github.com/panxunying/ai-coding-welfare/blob/main/README.ja.md) と統一された **16 言語**（简体中文 / 繁體中文 / English / Español / Português (Brasil) / Deutsch / Français / 日本語 / 한국어 / हिन्दी / العربية / Русский / Українська / Türkçe / ภาษาไทย / Bahasa Indonesia）に対応しています。
 
 ローカルリバースプロキシ不要・アプリ再署名不要・外部 Python 依存パッケージ不要（Python 3 標準ライブラリのみ）：各 ChatGPT Plus / Team / Business アカウントを公式 OAuth で一度だけ登録すれば、**5h / 7d 枠のリアルタイム残量とリセット時刻**の確認、ワンコマンド切替、上限到達時の**自動切替＆同一スレッド再開**が行えます。
 
@@ -135,7 +135,7 @@ cx resume 2             # スロット 2 へ切り替えて再開
 
 ## 多言語対応
 
-[`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare/blob/main/README.ja.md) および [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.ja.md) と統一された 6 言語に対応（詳細：[I18N.md](I18N.md)）：
+[`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare/blob/main/README.ja.md) および [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.ja.md) と統一された 16 言語に対応（詳細：[I18N.md](I18N.md)）：
 
 ```bash
 cx lang ja              # デフォルト CLI 言語を日本語に設定（~/.codex/accounts/lang）
