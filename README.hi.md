@@ -1,15 +1,15 @@
 # Codex Account Switcher (`cx`)
 
-[简体中文](README.md) · [English](README.en.md) · **हिन्दी** · [Português (Brasil)](README.pt-BR.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Architecture](docs/ARCHITECTURE.md)
+[简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **हिन्दी** · [العربية](README.ar.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [Architecture](docs/ARCHITECTURE.md)
 
 <p>
   <a href="https://panxunying.github.io/ai-coding-welfare/hi/"><img src="https://img.shields.io/badge/Directory-AI%20Coding%20Free%20Credits-22d3ee?style=flat-square" alt="AI Coding Free Credits Directory"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.hi.md"><img src="https://img.shields.io/badge/Companion%20Repo-ai--coding--welfare-7c5cff?style=flat-square" alt="ai-coding-welfare repository"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.hi.md"><img src="https://img.shields.io/badge/Companion%20Ext-Auto%20Check--in-10b981?style=flat-square" alt="Auto Check-in Extension"></a>
-  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-6%20Languages-f59e0b?style=flat-square" alt="6 Languages"></a>
+  <a href="I18N.md"><img src="https://img.shields.io/badge/i18n-16%20Languages-f59e0b?style=flat-square" alt="16 Languages"></a>
 </p>
 
-**Codex CLI** और **macOS ChatGPT.app (Codex Desktop)** के लिए शून्य-निर्भरता स्थानीय बहु-खाता स्विचर, लाइव कोटा मॉनिटर और स्वचालित फ़ेलओवर/सत्र-पुनरारंभ टूल, जो [**AI Coding Free Credits Directory**](https://github.com/panxunying/ai-coding-welfare/blob/main/README.hi.md) के अनुरूप **6 भाषाओं** (简体中文 / English / हिन्दी / Português (Brasil) / 日本語 / Deutsch) का समर्थन करता है।
+**Codex CLI** और **macOS ChatGPT.app (Codex Desktop)** के लिए शून्य-निर्भरता स्थानीय बहु-खाता स्विचर, लाइव कोटा मॉनिटर और स्वचालित फ़ेलओवर/सत्र-पुनरारंभ टूल, जो [**AI Coding Free Credits Directory**](https://github.com/panxunying/ai-coding-welfare/blob/main/README.hi.md) के अनुरूप **16 भाषाओं** (简体中文 / 繁體中文 / English / Español / Português (Brasil) / Deutsch / Français / 日本語 / 한국어 / हिन्दी / العربية / Русский / Українська / Türkçe / ภาษาไทย / Bahasa Indonesia) का समर्थन करता है।
 
 कोई लोकल रिवर्स प्रॉक्सी नहीं, कोई ऐप री-साइनिंग नहीं, और कोई तृतीय-पक्ष Python निर्भरता नहीं (शुद्ध Python 3 मानक लाइब्रेरी): प्रत्येक ChatGPT Plus / Team / Business खाते को आधिकारिक OAuth से एक बार जोड़ें, वास्तविक समय में **5h / 7d कोटा व रीसेट काउंटडाउन** देखें, एक कमांड में स्लॉट बदलें, या सीमा पूरी होने पर स्वतः नए खाते पर जाकर **उसी सत्र** में कार्य जारी रखें।
 
@@ -135,7 +135,7 @@ cx resume 2             # स्लॉट 2 पर जाएँ और सत्
 
 ## बहु-भाषा समर्थन
 
-[`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare/blob/main/README.hi.md) और [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.hi.md) के समान 6 भाषाओं का समर्थन (विवरण: [I18N.md](I18N.md)):
+[`ai-coding-welfare`](https://github.com/panxunying/ai-coding-welfare/blob/main/README.hi.md) और [`anyrouter-auto-checkin`](https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.hi.md) के समान 16 भाषाओं का समर्थन (विवरण: [I18N.md](I18N.md)):
 
 ```bash
 cx lang hi              # डिफ़ॉल्ट CLI भाषा हिन्दी सेट करें (~/.codex/accounts/lang)

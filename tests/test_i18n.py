@@ -1,4 +1,4 @@
-"""Tests for 6-language i18n parity, locale resolution, CLI output, and README links."""
+"""Tests for 16-language i18n parity, locale resolution, CLI output, and README links."""
 from __future__ import annotations
 
 import contextlib
@@ -20,6 +20,10 @@ import cx_i18n  # noqa: E402
 from test_cx import fake_auth, load_cx_module  # noqa: E402
 
 
+EXPECTED_LOCALES = (
+    "zh-CN", "zh-TW", "en", "es", "pt-BR", "de", "fr", "ja",
+    "ko", "hi", "ar", "ru", "uk", "tr", "th", "id",
+)
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?:[^}]*)\}")
 
 
@@ -52,8 +56,8 @@ class TestCxI18n(unittest.TestCase):
         self.cx.set_locale(None)
         self.tmp.cleanup()
 
-    def test_all_six_catalogs_have_identical_keys_and_placeholders(self) -> None:
-        expected_locales = ("zh-CN", "en", "hi", "pt-BR", "ja", "de")
+    def test_all_catalogs_have_identical_keys_and_placeholders(self) -> None:
+        expected_locales = EXPECTED_LOCALES
         self.assertEqual(cx_i18n.SUPPORTED_LOCALES, expected_locales)
         self.assertEqual(set(cx_i18n.MESSAGES.keys()), set(expected_locales))
         self.assertEqual(set(cx_i18n.LOCALE_LABELS.keys()), set(expected_locales))
@@ -78,6 +82,23 @@ class TestCxI18n(unittest.TestCase):
             "zh": "zh-CN",
             "zh_CN.UTF-8": "zh-CN",
             "zh-Hans": "zh-CN",
+            "zh_SG.UTF-8": "zh-CN",
+            "zh_TW.UTF-8": "zh-TW",
+            "zh_HK": "zh-TW",
+            "zh-Hant": "zh-TW",
+            "zh-Hant-MO": "zh-TW",
+            "es_MX.UTF-8": "es",
+            "fr_FR": "fr",
+            "ko_KR.UTF-8": "ko",
+            "kr": "ko",
+            "jp": "ja",
+            "ar_EG.UTF-8": "ar",
+            "ru_RU.UTF-8": "ru",
+            "uk_UA.UTF-8": "uk",
+            "tr_TR": "tr",
+            "th_TH": "th",
+            "id_ID": "id",
+            "in_ID": "id",
             "en_US.UTF-8": "en",
             "hi_IN": "hi",
             "pt_BR.UTF-8": "pt-BR",
@@ -87,7 +108,7 @@ class TestCxI18n(unittest.TestCase):
             "auto": None,
             "C": None,
             "POSIX": None,
-            "fr_FR": None,
+            "sv_SE": None,
         }
         for raw, expected in cases.items():
             self.assertEqual(cx_i18n.normalize_locale(raw), expected, raw)
@@ -156,13 +177,20 @@ class TestCxI18n(unittest.TestCase):
             text = buf.getvalue()
             self.assertIn(cx_i18n.MESSAGES[loc]["col_slot"], text)
             self.assertIn(cx_i18n.MESSAGES[loc]["status_ready"], text)
+            # Direction marks keep Arabic columns in order; nobody else should get invisible characters.
+            row = next(line for line in text.splitlines() if "alice@example.com" in line)
+            self.assertEqual(row.count("\u200e"), 10 if loc == "ar" else 0, loc)
 
             help_buf = io.StringIO()
             with contextlib.redirect_stdout(help_buf):
                 with self.assertRaises(SystemExit) as cm:
                     self.cx.main(["--lang", loc, "--help"])
             self.assertEqual(cm.exception.code, 0)
-            self.assertIn(cx_i18n.MESSAGES[loc]["cli_desc"], help_buf.getvalue())
+            help_text = help_buf.getvalue()
+            self.assertIn(cx_i18n.MESSAGES[loc]["cli_desc"].split()[0], help_text)
+            self.assertIn("/".join(EXPECTED_LOCALES), help_text, f"{loc} help must list every locale")
+            self.assertNotRegex(help_text, r"\{[a-z_]+\}", f"{loc} help left a placeholder unfilled")
+            self.assertNotIn("==SUPPRESS==", help_text)
 
         # Unknown --lang returns exit code 2
         err_buf = io.StringIO()
@@ -170,26 +198,36 @@ class TestCxI18n(unittest.TestCase):
             rc = self.cx.main(["--lang", "klingon", "-o"])
         self.assertEqual(rc, 2)
 
-    def test_all_six_readmes_and_i18n_doc_exist_and_cross_link(self) -> None:
-        self.assertTrue((REPO_ROOT / "I18N.md").is_file())
-        readme_files = {
-            "zh-CN": ("README.md", "**简体中文**", "https://github.com/panxunying/ai-coding-welfare"),
-            "en": ("README.en.md", "**English**", "https://github.com/panxunying/ai-coding-welfare/blob/main/README.en.md"),
-            "hi": ("README.hi.md", "**हिन्दी**", "https://github.com/panxunying/ai-coding-welfare/blob/main/README.hi.md"),
-            "pt-BR": ("README.pt-BR.md", "**Português (Brasil)**", "https://github.com/panxunying/ai-coding-welfare/blob/main/README.pt-BR.md"),
-            "ja": ("README.ja.md", "**日本語**", "https://github.com/panxunying/ai-coding-welfare/blob/main/README.ja.md"),
-            "de": ("README.de.md", "**Deutsch**", "https://github.com/panxunying/ai-coding-welfare/blob/main/README.de.md"),
-        }
-        for loc, (filename, bold_label, welfare_url) in readme_files.items():
-            path = REPO_ROOT / filename
-            self.assertTrue(path.is_file(), f"Missing {filename}")
+    def test_catalogs_are_really_translated(self) -> None:
+        """A copied English (or Simplified Chinese) catalog would pass the parity test, so check the content too."""
+        ref = cx_i18n.MESSAGES["en"]
+        prose = [k for k, v in ref.items() if len(re.findall(r"[a-z]{3,}", PLACEHOLDER_RE.sub("", v))) >= 4]
+        for loc in EXPECTED_LOCALES:
+            if loc == "en":
+                continue
+            same = [k for k in prose if cx_i18n.MESSAGES[loc][k] == ref[k]]
+            self.assertEqual(same, [], f"{loc} still has English text")
+        simplified = set("设额贴证续账时间网络显错误选择认复户个这进运开关闭启动录号换")
+        for key, val in cx_i18n.MESSAGES["zh-TW"].items():
+            self.assertFalse(simplified & set(val), f"zh-TW.{key} contains Simplified characters: {val}")
+
+    def test_all_readmes_and_i18n_doc_exist_and_cross_link(self) -> None:
+        i18n_doc = (REPO_ROOT / "I18N.md").read_text(encoding="utf-8")
+        filename = lambda loc: "README.md" if loc == "zh-CN" else f"README.{loc}.md"
+        for loc in EXPECTED_LOCALES:
+            name = filename(loc)
+            path = REPO_ROOT / name
+            self.assertTrue(path.is_file(), f"Missing {name}")
             text = path.read_text(encoding="utf-8")
-            self.assertIn(bold_label, text, f"{filename} should highlight its own language")
-            self.assertIn(welfare_url, text, f"{filename} should link to matching ai-coding-welfare README")
-            self.assertIn("I18N.md", text, f"{filename} should reference I18N.md")
-            for other_loc, (other_file, _, _) in readme_files.items():
-                if other_loc != loc:
-                    self.assertIn(f"({other_file})", text, f"{filename} missing link to {other_file}")
+            switcher = next(line for line in text.splitlines() if f"**{cx_i18n.LOCALE_LABELS[loc]}**" in line)
+            welfare = "https://github.com/panxunying/ai-coding-welfare" + ("" if loc == "zh-CN" else f"/blob/main/{name}")
+            self.assertIn(welfare, text, f"{name} should link to matching ai-coding-welfare README")
+            self.assertIn("I18N.md", text, f"{name} should reference I18N.md")
+            self.assertIn("i18n-16%20Languages", text, f"{name} badge should say 16 languages")
+            self.assertIn(f"({name})", i18n_doc, f"I18N.md should list {name}")
+            for other in EXPECTED_LOCALES:
+                if other != loc:
+                    self.assertIn(f"[{cx_i18n.LOCALE_LABELS[other]}]({filename(other)})", switcher, f"{name} missing link to {other}")
 
 
 if __name__ == "__main__":
