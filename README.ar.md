@@ -3,6 +3,7 @@
 [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · **العربية** · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [البنية المعمارية](docs/ARCHITECTURE.md)
 
 <p>
+  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/Tokenhub%20FREE-%D8%A7%D9%84%D9%85%D9%86%D8%AA%D8%AF%D9%89-ff9900?style=flat-square" alt="منتدى Tokenhub FREE"></a>
   <a href="https://panxunying.github.io/ai-coding-welfare/ar/"><img src="https://img.shields.io/badge/Directory-AI%20Coding%20Free%20Credits-22d3ee?style=flat-square" alt="دليل أرصدة AI Coding المجانية"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.ar.md"><img src="https://img.shields.io/badge/Companion%20Repo-ai--coding--welfare-7c5cff?style=flat-square" alt="مستودع ai-coding-welfare"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.ar.md"><img src="https://img.shields.io/badge/Companion%20Ext-Auto%20Check--in-10b981?style=flat-square" alt="إضافة الحضور التلقائي"></a>

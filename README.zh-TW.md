@@ -3,6 +3,7 @@
 [简体中文](README.md) · **繁體中文** · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [ภาษาไทย](README.th.md) · [Bahasa Indonesia](README.id.md) · [架構與原理](docs/ARCHITECTURE.md)
 
 <p>
+  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/Tokenhub%20FREE-%E8%AB%96%E5%A3%87-ff9900?style=flat-square" alt="Tokenhub FREE 社群"></a>
   <a href="https://panxunying.github.io/ai-coding-welfare/zh-TW/"><img src="https://img.shields.io/badge/%E5%B0%8E%E8%A6%BD-AI%20Coding%20%E5%85%8D%E8%B2%BB%E9%A1%8D%E5%BA%A6-22d3ee?style=flat-square" alt="AI Coding 免費額度導覽"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.zh-TW.md"><img src="https://img.shields.io/badge/%E9%85%8D%E5%A5%97%E5%84%B2%E5%AD%98%E5%BA%AB-ai--coding--welfare-7c5cff?style=flat-square" alt="ai-coding-welfare 儲存庫"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.zh-TW.md"><img src="https://img.shields.io/badge/%E9%85%8D%E5%A5%97%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD-%E5%A4%9A%E7%AB%99%E8%87%AA%E5%8B%95%E7%B0%BD%E5%88%B0-10b981?style=flat-square" alt="多站自動簽到擴充功能"></a>

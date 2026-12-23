@@ -3,6 +3,7 @@
 [简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · **ภาษาไทย** · [Bahasa Indonesia](README.id.md) · [สถาปัตยกรรมระบบ](docs/ARCHITECTURE.md)
 
 <p>
+  <a href="https://ai.6659993.xyz/"><img src="https://img.shields.io/badge/Tokenhub%20FREE-%E0%B8%9F%E0%B8%AD%E0%B8%A3%E0%B8%B1%E0%B8%A1-ff9900?style=flat-square" alt="ฟอรัม Tokenhub FREE"></a>
   <a href="https://panxunying.github.io/ai-coding-welfare/th/"><img src="https://img.shields.io/badge/Directory-AI%20Coding%20Free%20Credits-22d3ee?style=flat-square" alt="รวมแหล่งเครดิตฟรีสำหรับ AI Coding"></a>
   <a href="https://github.com/panxunying/ai-coding-welfare/blob/main/README.th.md"><img src="https://img.shields.io/badge/Companion%20Repo-ai--coding--welfare-7c5cff?style=flat-square" alt="คลังข้อมูล ai-coding-welfare"></a>
   <a href="https://github.com/panxunying/anyrouter-auto-checkin/blob/main/README.th.md"><img src="https://img.shields.io/badge/Companion%20Ext-Auto%20Check--in-10b981?style=flat-square" alt="ส่วนขยายเช็กอินอัตโนมัติ"></a>
